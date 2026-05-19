@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import slugify from 'slugify';
 import { config } from '../config/index.js';
 import { Product } from '../models/Product.js';
 import { Coupon } from '../models/Coupon.js';
@@ -341,10 +342,16 @@ async function seed() {
     await Coupon.deleteMany({});
     logger.info('🗑️  Cleared existing coupons');
 
-    const productsWithVariants = products.map((p) => ({
-      ...p,
-      variants: makeVariants(p.price),
-    }));
+    const productsWithVariants = products.map((p) => {
+      const variants = makeVariants(p.price);
+      return {
+        ...p,
+        slug: slugify(p.title, { lower: true, strict: true }),
+        variants,
+        totalStock: variants.reduce((acc, v) => acc + v.stock, 0),
+        availableSizes: [...new Set(variants.map((v) => v.size))],
+      };
+    });
 
     const created = await Product.insertMany(productsWithVariants);
     logger.info(`✅ Inserted ${created.length} products`);
