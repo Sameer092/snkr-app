@@ -1,0 +1,54 @@
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T05:56:00.595Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T05:56:00.722Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T05:56:00.728Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T05:56:00.736Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T05:56:00.736Z"}
+{"level":"info","message":"SIGTERM received. Graceful shutdown...","timestamp":"2026-05-19T05:56:36.550Z"}
+{"level":"info","message":"Server closed","timestamp":"2026-05-19T05:56:36.553Z"}
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T05:57:22.113Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T05:57:22.234Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T05:57:22.239Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T05:57:22.249Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T05:57:22.249Z"}
+{"level":"info","message":"SIGTERM received. Graceful shutdown...","timestamp":"2026-05-19T05:58:47.669Z"}
+{"level":"info","message":"Server closed","timestamp":"2026-05-19T05:58:47.673Z"}
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T06:01:02.142Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T06:01:02.281Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T06:01:02.286Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T06:01:02.291Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T06:01:02.291Z"}
+{"level":"info","message":"SIGTERM received. Graceful shutdown...","timestamp":"2026-05-19T06:05:16.411Z"}
+{"level":"info","message":"Server closed","timestamp":"2026-05-19T06:05:16.418Z"}
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T06:05:51.779Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T06:05:51.893Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T06:05:51.898Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T06:05:51.908Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T06:05:51.908Z"}
+{"level":"info","message":"SIGTERM received. Graceful shutdown...","timestamp":"2026-05-19T06:07:12.129Z"}
+{"level":"info","message":"Server closed","timestamp":"2026-05-19T06:07:12.133Z"}
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T06:07:51.504Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T06:07:51.615Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T06:07:51.620Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T06:07:51.630Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T06:07:51.630Z"}
+{"level":"info","message":"SIGTERM received. Graceful shutdown...","timestamp":"2026-05-19T06:08:19.797Z"}
+{"level":"info","message":"Server closed","timestamp":"2026-05-19T06:08:19.799Z"}
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T06:08:57.645Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T06:08:57.770Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T06:08:57.775Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T06:08:57.786Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T06:08:57.786Z"}
+{"level":"info","message":"SIGTERM received. Graceful shutdown...","timestamp":"2026-05-19T06:10:45.050Z"}
+{"level":"info","message":"Server closed","timestamp":"2026-05-19T06:10:45.053Z"}
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T06:11:19.760Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T06:11:19.879Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T06:11:19.885Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T06:11:19.895Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T06:11:19.895Z"}
+{"level":"info","message":"SIGTERM received. Graceful shutdown...","timestamp":"2026-05-19T06:35:57.416Z"}
+{"level":"info","message":"Firebase Admin initialized","timestamp":"2026-05-19T06:36:31.288Z"}
+{"level":"info","message":"MongoDB connected: mongo","timestamp":"2026-05-19T06:36:31.449Z"}
+{"level":"info","message":"Redis connected","timestamp":"2026-05-19T06:36:31.459Z"}
+{"level":"info","message":"🚀 SNKR API running on port 5001 [production]","timestamp":"2026-05-19T06:36:31.469Z"}
+{"level":"info","message":"📚 API docs: http://localhost:5001/api/docs","timestamp":"2026-05-19T06:36:31.469Z"}
+{"level":"info","message":"Email sent to sameershazad501@gmail.com: welcome","timestamp":"2026-05-19T06:38:46.216Z"}

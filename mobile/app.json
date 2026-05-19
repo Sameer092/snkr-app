@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "SNKR",
+    "slug": "snkr-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0A"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.snkr.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Used to update your profile photo",
+        "NSPhotoLibraryUsageDescription": "Used to upload product images"
+      }
+    },
+    "android": {
+      "package": "com.snkr.app",
+      "versionCode": 1,
+      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE"]
+    },
+    "plugins": [
+      "expo-notifications",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.snkr.app",
+          "enableGooglePay": true
+        }
+      ]
+    ]
+  }
+}
