@@ -21,7 +21,10 @@
     "android": {
       "package": "com.snkr.app",
       "versionCode": 1,
-      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE"]
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE"
+      ]
     },
     "plugins": [
       "expo-notifications",
@@ -31,7 +34,8 @@
           "merchantIdentifier": "merchant.com.snkr.app",
           "enableGooglePay": true
         }
-      ]
+      ],
+      "expo-asset"
     ]
   }
 }
