@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useGetMyOrdersQuery } from '../../redux/api/apiSlice';
 import { SkeletonLoader } from '../../components/loaders/SkeletonLoader';
 import { useTheme } from '../../context/ThemeContext';
@@ -59,7 +60,7 @@ export default function OrdersScreen({ navigation }: any) {
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={{ color: theme.colors.text, fontSize: 20 }}>←</Text>
+          <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: theme.colors.text }]}>My Orders</Text>
         <View style={{ width: 28 }} />
@@ -71,7 +72,7 @@ export default function OrdersScreen({ navigation }: any) {
         </View>
       ) : orders.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={{ fontSize: 64 }}>📦</Text>
+          <Ionicons name="cube-outline" size={72} color={theme.colors.textSecondary} />
           <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>No orders yet</Text>
           <Text style={{ color: theme.colors.textSecondary, textAlign: 'center' }}>
             Your orders will appear here once you make a purchase.

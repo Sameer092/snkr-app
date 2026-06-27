@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useRegisterMutation } from '../../redux/api/apiSlice';
 import { useAppDispatch } from '../../redux/store';
@@ -61,8 +62,9 @@ export default function RegisterScreen({ navigation }: any) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-          <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>← Back</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.back, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+          <Ionicons name="chevron-back" size={16} color={theme.colors.textSecondary} />
+          <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>Back</Text>
         </TouchableOpacity>
 
         <View style={styles.header}>

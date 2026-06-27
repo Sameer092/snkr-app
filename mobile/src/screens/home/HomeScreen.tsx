@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
@@ -124,8 +125,9 @@ const SectionHeader = ({ title, onSeeAll }: { title: string; onSeeAll: () => voi
   return (
     <View style={styles.sectionHeader}>
       <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>{title}</Text>
-      <TouchableOpacity onPress={onSeeAll}>
-        <Text style={[styles.seeAll, { color: theme.colors.textSecondary }]}>See all →</Text>
+      <TouchableOpacity onPress={onSeeAll} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text style={[styles.seeAll, { color: theme.colors.textSecondary }]}>See all</Text>
+        <Ionicons name="chevron-forward" size={14} color={theme.colors.textSecondary} />
       </TouchableOpacity>
     </View>
   );
@@ -146,8 +148,9 @@ const FlashSaleBanner = ({ onPress }: any) => {
           <Text style={styles.flashSaleTitle}>Up to 40% OFF</Text>
           <Text style={styles.flashSaleSubtitle}>Limited time · Ends tonight</Text>
         </View>
-        <TouchableOpacity onPress={onPress} style={styles.flashSaleBtn}>
-          <Text style={styles.flashSaleBtnText}>Shop →</Text>
+        <TouchableOpacity onPress={onPress} style={[styles.flashSaleBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+          <Text style={styles.flashSaleBtnText}>Shop</Text>
+          <Ionicons name="chevron-forward" size={14} color="#fff" />
         </TouchableOpacity>
       </LinearGradient>
     </Animated.View>

@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useGetOrderQuery, useCancelOrderMutation } from '../../redux/api/apiSlice';
 import { SkeletonLoader } from '../../components/loaders/SkeletonLoader';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
@@ -46,7 +47,7 @@ export default function OrderDetailScreen({ navigation, route }: any) {
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={{ color: theme.colors.text, fontSize: 20 }}>←</Text>
+          <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
         <View>
           <Text style={[styles.headerTitle, { color: theme.colors.text }]}>{order.orderNumber}</Text>
@@ -72,7 +73,7 @@ export default function OrderDetailScreen({ navigation, route }: any) {
                       styles.timelineDot,
                       { backgroundColor: completed ? theme.colors.success : theme.colors.border, borderColor: active ? theme.colors.success : 'transparent' },
                     ]}>
-                      {completed && <Text style={{ color: '#fff', fontSize: 8 }}>✓</Text>}
+                      {completed && <Ionicons name="checkmark" size={12} color="#fff" />}
                     </View>
                     {i < STATUS_STEPS.length - 1 && (
                       <View style={[styles.timelineLine, { backgroundColor: completed ? theme.colors.success : theme.colors.border }]} />

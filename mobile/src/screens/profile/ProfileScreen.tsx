@@ -5,6 +5,7 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useGetMyOrdersQuery } from '../../redux/api/apiSlice';
 import { useAppDispatch, useAppSelector } from '../../redux/store';
@@ -19,13 +20,13 @@ const ProfileMenuItem = ({ icon, label, value, onPress, theme, isDestructive }: 
     activeOpacity={0.7}
   >
     <View style={[styles.menuIcon, { backgroundColor: theme.colors.surface }]}>
-      <Text style={{ fontSize: 18 }}>{icon}</Text>
+      <Ionicons name={icon} size={18} color={isDestructive ? theme.colors.error : theme.colors.text} />
     </View>
     <Text style={[styles.menuLabel, { color: isDestructive ? theme.colors.error : theme.colors.text }]}>
       {label}
     </Text>
     {value ? <Text style={[styles.menuValue, { color: theme.colors.textSecondary }]}>{value}</Text> : null}
-    <Text style={{ color: theme.colors.textTertiary, marginLeft: 'auto' }}>›</Text>
+    <Ionicons name="chevron-forward" size={16} color={theme.colors.textTertiary} style={{ marginLeft: 'auto' }} />
   </TouchableOpacity>
 );
 
@@ -43,23 +44,23 @@ export default function ProfileScreen({ navigation }: any) {
     ]);
   };
 
-  const menuSections = [
+  const menuSections: { title: string; items: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }[] }[] = [
     {
       title: 'Shopping',
       items: [
-        { icon: '📦', label: 'My Orders', onPress: () => navigation.navigate(SCREEN_NAMES.ORDERS) },
-        { icon: '❤️', label: 'Wishlist', onPress: () => navigation.navigate(SCREEN_NAMES.WISHLIST) },
-        { icon: '📍', label: 'Addresses', onPress: () => {} },
-        { icon: '💳', label: 'Payment Methods', onPress: () => {} },
+        { icon: 'cube-outline', label: 'My Orders', onPress: () => navigation.navigate(SCREEN_NAMES.ORDERS) },
+        { icon: 'heart-outline', label: 'Wishlist', onPress: () => navigation.navigate(SCREEN_NAMES.WISHLIST) },
+        { icon: 'location-outline', label: 'Addresses', onPress: () => {} },
+        { icon: 'card-outline', label: 'Payment Methods', onPress: () => {} },
       ],
     },
     {
       title: 'Account',
       items: [
-        { icon: '🔔', label: 'Notifications', onPress: () => navigation.navigate(SCREEN_NAMES.NOTIFICATIONS) },
-        { icon: '⚙️', label: 'Settings', onPress: () => navigation.navigate(SCREEN_NAMES.SETTINGS) },
-        { icon: '❓', label: 'Help & Support', onPress: () => {} },
-        { icon: '📜', label: 'Terms & Privacy', onPress: () => {} },
+        { icon: 'notifications-outline', label: 'Notifications', onPress: () => navigation.navigate(SCREEN_NAMES.NOTIFICATIONS) },
+        { icon: 'settings-outline', label: 'Settings', onPress: () => navigation.navigate(SCREEN_NAMES.SETTINGS) },
+        { icon: 'help-circle-outline', label: 'Help & Support', onPress: () => {} },
+        { icon: 'document-text-outline', label: 'Terms & Privacy', onPress: () => {} },
       ],
     },
   ];
@@ -126,7 +127,7 @@ export default function ProfileScreen({ navigation }: any) {
 
         {/* Sign out */}
         <Animated.View entering={FadeInDown.delay(500).springify()} style={[styles.sectionCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-          <ProfileMenuItem icon="🚪" label="Sign Out" onPress={handleLogout} theme={theme} isDestructive />
+          <ProfileMenuItem icon="log-out-outline" label="Sign Out" onPress={handleLogout} theme={theme} isDestructive />
         </Animated.View>
 
         <Text style={[styles.version, { color: theme.colors.textTertiary }]}>SNKR v1.0.0</Text>

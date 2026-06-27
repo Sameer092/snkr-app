@@ -18,6 +18,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useGetProductQuery, useAddToCartMutation, useToggleWishlistMutation } from '../../redux/api/apiSlice';
 import { useAppSelector, useAppDispatch } from '../../redux/store';
@@ -131,14 +132,14 @@ export default function ProductDetailScreen({ navigation, route }: any) {
       {/* Sticky header */}
       <Animated.View style={[styles.stickyHeader, { paddingTop: insets.top }, headerOpacity, { backgroundColor: theme.colors.background, borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={{ color: theme.colors.text }}>←</Text>
+          <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={[styles.stickyTitle, { color: theme.colors.text }]} numberOfLines={1}>
           {product.title}
         </Text>
         <Animated.View style={heartBtnStyle}>
           <TouchableOpacity onPress={handleWishlist}>
-            <Text style={{ fontSize: 20 }}>{isWishlisted ? '❤️' : '🤍'}</Text>
+            <Ionicons name={isWishlisted ? 'heart' : 'heart-outline'} size={22} color={isWishlisted ? '#EF4444' : theme.colors.text} />
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>
@@ -180,14 +181,14 @@ export default function ProductDetailScreen({ navigation, route }: any) {
               onPress={() => navigation.goBack()}
               style={[styles.overlayBtn, { backgroundColor: 'rgba(0,0,0,0.5)' }]}
             >
-              <Text style={{ color: '#fff', fontSize: 18 }}>←</Text>
+              <Ionicons name="chevron-back" size={22} color="#fff" />
             </TouchableOpacity>
             <Animated.View style={heartBtnStyle}>
               <TouchableOpacity
                 onPress={handleWishlist}
                 style={[styles.overlayBtn, { backgroundColor: 'rgba(0,0,0,0.5)' }]}
               >
-                <Text style={{ fontSize: 18 }}>{isWishlisted ? '❤️' : '🤍'}</Text>
+                <Ionicons name={isWishlisted ? 'heart' : 'heart-outline'} size={20} color={isWishlisted ? '#EF4444' : '#fff'} />
               </TouchableOpacity>
             </Animated.View>
           </View>

@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withDelay } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useLoginMutation } from '../../redux/api/apiSlice';
 import { useAppDispatch } from '../../redux/store';
@@ -77,8 +78,9 @@ export default function LoginScreen({ navigation }: any) {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={animStyle}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-            <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>← Back</Text>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.back, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+            <Ionicons name="chevron-back" size={16} color={theme.colors.textSecondary} />
+            <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>Back</Text>
           </TouchableOpacity>
 
           <View style={styles.header}>

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useGetCartQuery, useCreateOrderMutation } from '../../redux/api/apiSlice';
 import { useAppDispatch, useAppSelector } from '../../redux/store';
@@ -29,11 +30,11 @@ const addressSchema = z.object({
 
 type AddressForm = z.infer<typeof addressSchema>;
 
-const PAYMENT_METHODS = [
-  { id: 'stripe', label: 'Credit / Debit Card', icon: '💳' },
-  { id: 'apple_pay', label: 'Apple Pay', icon: '🍎' },
-  { id: 'google_pay', label: 'Google Pay', icon: 'G' },
-  { id: 'cod', label: 'Cash on Delivery', icon: '💵' },
+const PAYMENT_METHODS: { id: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { id: 'stripe', label: 'Credit / Debit Card', icon: 'card-outline' },
+  { id: 'apple_pay', label: 'Apple Pay', icon: 'logo-apple' },
+  { id: 'google_pay', label: 'Google Pay', icon: 'logo-google' },
+  { id: 'cod', label: 'Cash on Delivery', icon: 'cash-outline' },
 ];
 
 const STEPS = ['Shipping', 'Payment', 'Review'];
@@ -97,9 +98,13 @@ export default function CheckoutScreen({ navigation }: any) {
               styles.stepDot,
               { backgroundColor: i <= step ? theme.colors.text : theme.colors.surface, borderColor: theme.colors.border },
             ]}>
-              <Text style={[styles.stepNum, { color: i <= step ? theme.colors.background : theme.colors.textTertiary }]}>
-                {i < step ? '✓' : i + 1}
-              </Text>
+              {i < step ? (
+                <Ionicons name="checkmark" size={14} color={theme.colors.background} />
+              ) : (
+                <Text style={[styles.stepNum, { color: i <= step ? theme.colors.background : theme.colors.textTertiary }]}>
+                  {i + 1}
+                </Text>
+              )}
             </View>
           </TouchableOpacity>
           {i < STEPS.length - 1 && (
@@ -117,7 +122,7 @@ export default function CheckoutScreen({ navigation }: any) {
     >
       <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => step === 0 ? navigation.goBack() : setStep(step - 1)}>
-          <Text style={{ color: theme.colors.text, fontSize: 20 }}>←</Text>
+          <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: theme.colors.text }]}>{STEPS[step]}</Text>
         <StepIndicator />
@@ -186,7 +191,7 @@ export default function CheckoutScreen({ navigation }: any) {
                   },
                 ]}
               >
-                <Text style={{ fontSize: 24 }}>{method.icon}</Text>
+                <Ionicons name={method.icon} size={24} color={theme.colors.text} />
                 <Text style={[styles.paymentLabel, { color: theme.colors.text }]}>{method.label}</Text>
                 <View style={[styles.radioOuter, { borderColor: paymentMethod === method.id ? theme.colors.text : theme.colors.border }]}>
                   {paymentMethod === method.id && (

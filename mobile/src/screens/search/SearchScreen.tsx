@@ -7,6 +7,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useDebouncedCallback } from 'use-debounce';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useSearchProductsQuery, useGetProductsQuery } from '../../redux/api/apiSlice';
 import { useAppDispatch, useAppSelector } from '../../redux/store';
@@ -73,7 +74,7 @@ export default function SearchScreen({ navigation, route }: any) {
       {/* Search bar */}
       <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border }]}>
         <View style={[styles.searchBar, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-          <Text style={{ fontSize: 16, marginRight: 8 }}>🔍</Text>
+          <Ionicons name="search" size={18} color={theme.colors.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
             ref={inputRef}
             style={[styles.searchInput, { color: theme.colors.text }]}
@@ -86,7 +87,7 @@ export default function SearchScreen({ navigation, route }: any) {
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => { setQuery(''); setDebouncedQuery(''); }}>
-              <Text style={{ color: theme.colors.textSecondary, fontSize: 16 }}>✕</Text>
+              <Ionicons name="close" size={18} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
@@ -94,7 +95,7 @@ export default function SearchScreen({ navigation, route }: any) {
           onPress={() => setShowFilters(!showFilters)}
           style={[styles.filterBtn, { backgroundColor: showFilters ? theme.colors.text : theme.colors.surface }]}
         >
-          <Text style={{ fontSize: 16, color: showFilters ? theme.colors.background : theme.colors.text }}>⚙️</Text>
+          <Ionicons name="options-outline" size={20} color={showFilters ? theme.colors.background : theme.colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -160,7 +161,10 @@ export default function SearchScreen({ navigation, route }: any) {
                   onPress={() => handleSuggestionPress(search)}
                   style={[styles.trendingChip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
                 >
-                  <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '600' }}>🔥 {search}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="flame" size={14} color="#F97316" />
+                    <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '600' }}>{search}</Text>
+                  </View>
                 </TouchableOpacity>
               ))}
             </View>
@@ -205,7 +209,7 @@ export default function SearchScreen({ navigation, route }: any) {
           ListEmptyComponent={
             !isLoading ? (
               <View style={styles.noResults}>
-                <Text style={{ fontSize: 48 }}>🔍</Text>
+                <Ionicons name="search" size={64} color={theme.colors.textSecondary} />
                 <Text style={[styles.noResultsTitle, { color: theme.colors.text }]}>No results found</Text>
                 <Text style={{ color: theme.colors.textSecondary, textAlign: 'center' }}>
                   Try a different search term or browse categories.

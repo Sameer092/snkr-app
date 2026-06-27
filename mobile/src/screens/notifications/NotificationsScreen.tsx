@@ -2,14 +2,17 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 
-const MOCK_NOTIFICATIONS = [
-  { id: '1', type: 'order', icon: '📦', title: 'Order Shipped!', body: 'Your Nike Air Max 90 is on its way.', time: '2m ago', read: false },
-  { id: '2', type: 'sale', icon: '🔥', title: 'Flash Sale — 30% OFF', body: 'Limited time: Score big on Jordan 1s and more.', time: '1h ago', read: false },
-  { id: '3', type: 'drop', icon: '👟', title: 'New Drop Alert', body: 'Yeezy 350 V2 "Onyx" just dropped. Limited stock!', time: '3h ago', read: true },
-  { id: '4', type: 'order', icon: '✅', title: 'Order Delivered', body: 'Your Adidas Ultraboost 22 has been delivered.', time: '1d ago', read: true },
-  { id: '5', type: 'promo', icon: '🎁', title: 'Exclusive Offer', body: 'Members get early access to this week\'s limited releases.', time: '2d ago', read: true },
+type NotifIcon = keyof typeof Ionicons.glyphMap;
+
+const MOCK_NOTIFICATIONS: { id: string; type: string; icon: NotifIcon; iconColor: string; title: string; body: string; time: string; read: boolean }[] = [
+  { id: '1', type: 'order', icon: 'cube-outline', iconColor: '#3B82F6', title: 'Order Shipped!', body: 'Your Nike Air Max 90 is on its way.', time: '2m ago', read: false },
+  { id: '2', type: 'sale', icon: 'flame', iconColor: '#F97316', title: 'Flash Sale — 30% OFF', body: 'Limited time: Score big on Jordan 1s and more.', time: '1h ago', read: false },
+  { id: '3', type: 'drop', icon: 'sparkles', iconColor: '#C9A84C', title: 'New Drop Alert', body: 'Yeezy 350 V2 "Onyx" just dropped. Limited stock!', time: '3h ago', read: true },
+  { id: '4', type: 'order', icon: 'checkmark-circle', iconColor: '#22C55E', title: 'Order Delivered', body: 'Your Adidas Ultraboost 22 has been delivered.', time: '1d ago', read: true },
+  { id: '5', type: 'promo', icon: 'gift-outline', iconColor: '#8B5CF6', title: 'Exclusive Offer', body: 'Members get early access to this week\'s limited releases.', time: '2d ago', read: true },
 ];
 
 export default function NotificationsScreen({ navigation }: any) {
@@ -27,7 +30,7 @@ export default function NotificationsScreen({ navigation }: any) {
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={{ color: theme.colors.text, fontSize: 20 }}>←</Text>
+          <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: theme.colors.text }]}>Notifications</Text>
         {unreadCount > 0 ? (
@@ -53,7 +56,7 @@ export default function NotificationsScreen({ navigation }: any) {
               onPress={() => setNotifications((prev) => prev.map((n) => n.id === item.id ? { ...n, read: true } : n))}
             >
               <View style={[styles.notifIcon, { backgroundColor: item.read ? theme.colors.surface : 'rgba(255,255,255,0.1)' }]}>
-                <Text style={{ fontSize: 22 }}>{item.icon}</Text>
+                <Ionicons name={item.icon} size={22} color={item.iconColor} />
               </View>
               <View style={styles.notifContent}>
                 <View style={styles.notifHeader}>
@@ -70,7 +73,7 @@ export default function NotificationsScreen({ navigation }: any) {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={{ fontSize: 64 }}>🔔</Text>
+            <Ionicons name="notifications-outline" size={72} color={theme.colors.textSecondary} />
             <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>All caught up!</Text>
             <Text style={{ color: theme.colors.textSecondary }}>No new notifications.</Text>
           </View>

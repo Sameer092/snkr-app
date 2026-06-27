@@ -7,6 +7,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LottieView from 'lottie-react-native';
 import * as Haptics from 'expo-haptics';
+import { Ionicons } from '@expo/vector-icons';
 
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { useTheme } from '../../context/ThemeContext';
@@ -36,7 +37,7 @@ export default function OrderSuccessScreen({ navigation, route }: any) {
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <Animated.View style={[styles.checkCircle, checkStyle]}>
-        <Text style={{ fontSize: 72 }}>✓</Text>
+        <Ionicons name="checkmark-circle" size={96} color="#22C55E" />
       </Animated.View>
 
       <Animated.View style={[styles.content, contentStyle]}>

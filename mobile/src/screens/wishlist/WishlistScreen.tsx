@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useGetWishlistQuery } from '../../redux/api/apiSlice';
 import { ProductCard } from '../../components/product/ProductCard';
@@ -28,7 +29,7 @@ export default function WishlistScreen({ navigation }: any) {
 
       {wishlist.length === 0 && !isLoading ? (
         <View style={styles.emptyContainer}>
-          <Text style={{ fontSize: 72 }}>🤍</Text>
+          <Ionicons name="heart-outline" size={80} color={theme.colors.textSecondary} />
           <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>Nothing saved yet</Text>
           <Text style={[styles.emptySubtitle, { color: theme.colors.textSecondary }]}>
             Tap the heart on any product to save it here.

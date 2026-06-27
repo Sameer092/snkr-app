@@ -6,6 +6,7 @@ import {
 import Animated, { FadeInDown, SlideOutLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   useGetCartQuery,
@@ -67,7 +68,7 @@ const CartItemRow = ({ item, onRemove, onUpdateQty }: any) => {
         </View>
       </View>
       <TouchableOpacity onPress={() => onRemove(item._id)} style={styles.removeBtn}>
-        <Text style={{ color: theme.colors.error, fontSize: 18 }}>✕</Text>
+        <Ionicons name="close" size={20} color={theme.colors.error} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -123,7 +124,7 @@ export default function CartScreen({ navigation }: any) {
   if (!items.length) {
     return (
       <View style={[styles.container, styles.emptyContainer, { backgroundColor: theme.colors.background }]}>
-        <Text style={{ fontSize: 72 }}>🛒</Text>
+        <Ionicons name="bag-handle-outline" size={80} color={theme.colors.textSecondary} />
         <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>Your cart is empty</Text>
         <Text style={[styles.emptySubtitle, { color: theme.colors.textSecondary }]}>
           Discover premium sneakers and add your favorites.

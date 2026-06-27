@@ -5,6 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming, useSharedValue } from 'react-native-reanimated';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useAppDispatch, useAppSelector } from '../redux/store';
 import { setCredentials, setLoading } from '../redux/slices/authSlice';
@@ -44,17 +45,20 @@ const TabIcon = ({ name, focused, count }: { name: string; focused: boolean; cou
 
   const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
-  const icons: Record<string, string> = {
-    Home: focused ? '⬛' : '⬜',
-    Search: focused ? '🔍' : '🔎',
-    Cart: focused ? '🛍️' : '🛒',
-    Wishlist: focused ? '❤️' : '🤍',
-    Profile: focused ? '👤' : '👤',
+  const icons: Record<string, { active: any; inactive: any }> = {
+    Home: { active: 'home', inactive: 'home-outline' },
+    Search: { active: 'search', inactive: 'search-outline' },
+    Cart: { active: 'bag-handle', inactive: 'bag-handle-outline' },
+    Wishlist: { active: 'heart', inactive: 'heart-outline' },
+    Profile: { active: 'person', inactive: 'person-outline' },
   };
+
+  const iconName = focused ? icons[name].active : icons[name].inactive;
+  const color = focused ? theme.colors.text : theme.colors.textSecondary;
 
   return (
     <Animated.View style={[styles.tabIcon, animStyle]}>
-      <Text style={{ fontSize: 20 }}>{icons[name]}</Text>
+      <Ionicons name={iconName} size={24} color={color} />
       {(count ?? 0) > 0 && (
         <View style={[styles.badge, { backgroundColor: theme.colors.error }]}>
           <Text style={styles.badgeText}>{count! > 99 ? '99+' : count}</Text>

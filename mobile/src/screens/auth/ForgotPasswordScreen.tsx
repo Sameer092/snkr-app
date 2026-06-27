@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 import { API_BASE_URL } from '../../constants';
 import { FormInput } from '../../components/forms/FormInput';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
@@ -44,8 +45,9 @@ export default function ForgotPasswordScreen({ navigation }: any) {
     >
       <StatusBar style="light" />
       <View style={[styles.container, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-          <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>← Back</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.back, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+          <Ionicons name="chevron-back" size={16} color={theme.colors.textSecondary} />
+          <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>Back</Text>
         </TouchableOpacity>
 
         {!sent ? (
