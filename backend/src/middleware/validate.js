@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ValidationError } from '../utils/ApiError.js';
+import { logger } from '../utils/logger.js';
 
 export const validate = (schema) => (req, _res, next) => {
   const result = schema.safeParse({
@@ -12,7 +13,9 @@ export const validate = (schema) => (req, _res, next) => {
     const errors = result.error.issues.map((issue) => ({
       field: issue.path.slice(1).join('.'),
       message: issue.message,
+      received: issue.received,
     }));
+    logger.warn(`Validation failed on ${req.method} ${req.path}: ${JSON.stringify(errors)}`);
     throw new ValidationError(errors);
   }
 

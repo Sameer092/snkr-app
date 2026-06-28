@@ -29,6 +29,10 @@ import CheckoutScreen from '../screens/checkout/CheckoutScreen';
 import OrderSuccessScreen from '../screens/checkout/OrderSuccessScreen';
 import OrderDetailScreen from '../screens/profile/OrderDetailScreen';
 import OrdersScreen from '../screens/profile/OrdersScreen';
+import AdminOrdersScreen from '../screens/admin/AdminOrdersScreen';
+import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
+import AdminProductsScreen from '../screens/admin/AdminProductsScreen';
+import AdminProfileScreen from '../screens/admin/AdminProfileScreen';
 import NotificationsScreen from '../screens/notifications/NotificationsScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 
@@ -51,6 +55,9 @@ const TabIcon = ({ name, focused, count }: { name: string; focused: boolean; cou
     Cart: { active: 'bag-handle', inactive: 'bag-handle-outline' },
     Wishlist: { active: 'heart', inactive: 'heart-outline' },
     Profile: { active: 'person', inactive: 'person-outline' },
+    Dashboard: { active: 'grid', inactive: 'grid-outline' },
+    Orders: { active: 'receipt', inactive: 'receipt-outline' },
+    Products: { active: 'cube', inactive: 'cube-outline' },
   };
 
   const iconName = focused ? icons[name].active : icons[name].inactive;
@@ -134,6 +141,68 @@ const MainTabs = () => {
   );
 };
 
+const AdminTabs = () => {
+  const { theme } = useTheme();
+
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: theme.colors.tabBar,
+          borderTopColor: theme.colors.tabBarBorder,
+          borderTopWidth: 0.5,
+          height: 85,
+          paddingBottom: 20,
+          paddingTop: 8,
+        },
+        tabBarShowLabel: true,
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: '600',
+          letterSpacing: 0.5,
+          marginTop: -4,
+        },
+        tabBarActiveTintColor: theme.colors.text,
+        tabBarInactiveTintColor: theme.colors.textTertiary,
+      }}
+    >
+      <Tab.Screen
+        name={SCREEN_NAMES.ADMIN_DASHBOARD}
+        component={AdminDashboardScreen}
+        options={{
+          tabBarLabel: 'Dashboard',
+          tabBarIcon: ({ focused }) => <TabIcon name="Dashboard" focused={focused} />,
+        }}
+      />
+      <Tab.Screen
+        name={SCREEN_NAMES.ADMIN_ORDERS}
+        component={AdminOrdersScreen}
+        options={{
+          tabBarLabel: 'Orders',
+          tabBarIcon: ({ focused }) => <TabIcon name="Orders" focused={focused} />,
+        }}
+      />
+      <Tab.Screen
+        name={SCREEN_NAMES.ADMIN_PRODUCTS}
+        component={AdminProductsScreen}
+        options={{
+          tabBarLabel: 'Products',
+          tabBarIcon: ({ focused }) => <TabIcon name="Products" focused={focused} />,
+        }}
+      />
+      <Tab.Screen
+        name={SCREEN_NAMES.ADMIN_PROFILE}
+        component={AdminProfileScreen}
+        options={{
+          tabBarLabel: 'Profile',
+          tabBarIcon: ({ focused }) => <TabIcon name="Profile" focused={focused} />,
+        }}
+      />
+    </Tab.Navigator>
+  );
+};
+
 const AuthStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade_from_bottom' }}>
     <Stack.Screen name={SCREEN_NAMES.WELCOME} component={WelcomeScreen} />
@@ -143,30 +212,39 @@ const AuthStack = () => (
   </Stack.Navigator>
 );
 
-const AppStack = () => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="MainTabs" component={MainTabs} />
-    <Stack.Screen
-      name={SCREEN_NAMES.PRODUCT_DETAIL}
-      component={ProductDetailScreen}
-      options={{ animation: 'slide_from_bottom' }}
-    />
-    <Stack.Screen
-      name={SCREEN_NAMES.CHECKOUT}
-      component={CheckoutScreen}
-      options={{ animation: 'slide_from_right' }}
-    />
-    <Stack.Screen
-      name={SCREEN_NAMES.ORDER_SUCCESS}
-      component={OrderSuccessScreen}
-      options={{ animation: 'fade', gestureEnabled: false }}
-    />
-    <Stack.Screen name={SCREEN_NAMES.ORDER_DETAIL} component={OrderDetailScreen} />
-    <Stack.Screen name={SCREEN_NAMES.ORDERS} component={OrdersScreen} />
-    <Stack.Screen name={SCREEN_NAMES.NOTIFICATIONS} component={NotificationsScreen} />
-    <Stack.Screen name={SCREEN_NAMES.SETTINGS} component={SettingsScreen} />
-  </Stack.Navigator>
-);
+const AppStack = () => {
+  const user = useAppSelector((s) => s.auth.user);
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="MainTabs" component={isAdmin ? AdminTabs : MainTabs} />
+      {!isAdmin && (
+        <>
+          <Stack.Screen
+            name={SCREEN_NAMES.PRODUCT_DETAIL}
+            component={ProductDetailScreen}
+            options={{ animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.CHECKOUT}
+            component={CheckoutScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.ORDER_SUCCESS}
+            component={OrderSuccessScreen}
+            options={{ animation: 'fade', gestureEnabled: false }}
+          />
+          <Stack.Screen name={SCREEN_NAMES.ORDER_DETAIL} component={OrderDetailScreen} />
+          <Stack.Screen name={SCREEN_NAMES.ORDERS} component={OrdersScreen} />
+        </>
+      )}
+      <Stack.Screen name={SCREEN_NAMES.NOTIFICATIONS} component={NotificationsScreen} />
+      <Stack.Screen name={SCREEN_NAMES.SETTINGS} component={SettingsScreen} />
+    </Stack.Navigator>
+  );
+};
 
 const LoadingScreen = () => {
   const { theme } = useTheme();
@@ -187,11 +265,28 @@ export const AppNavigator = () => {
       try {
         const [accessToken, refreshToken] = await AsyncStorage.multiGet(['accessToken', 'refreshToken']);
         if (accessToken[1]) {
-          // Will validate on first API call; just hydrate state
-          dispatch(setCredentials({ user: null as any, accessToken: accessToken[1], refreshToken: refreshToken[1] ?? undefined }));
+          // Fetch the real user so we know their role
+          const { API_BASE_URL } = await import('../constants');
+          const res = await fetch(`${API_BASE_URL}/auth/me`, {
+            headers: { Authorization: `Bearer ${accessToken[1]}` },
+          });
+          if (res.ok) {
+            const json = await res.json();
+            const user = json?.data?.user ?? json?.data ?? json?.user;
+            if (user) {
+              dispatch(setCredentials({
+                user,
+                accessToken: accessToken[1],
+                refreshToken: refreshToken[1] ?? undefined,
+              }));
+            }
+          } else {
+            // Token invalid/expired — clear it
+            await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
+          }
         }
       } catch {
-        // ignore
+        // ignore — user stays logged out
       } finally {
         dispatch(setLoading(false));
       }

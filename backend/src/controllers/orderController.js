@@ -83,6 +83,11 @@ export const createOrder = asyncHandler(async (req, res) => {
     discountAmount,
     couponCode: couponCode || cart.couponCode,
     totalAmount,
+    trackingEvents: [{
+      status: 'pending',
+      description: 'Order placed',
+      timestamp: new Date(),
+    }],
   });
 
   // Create Stripe PaymentIntent for card payments
@@ -203,10 +208,28 @@ export const getAllOrders = asyncHandler(async (req, res) => {
   ApiResponse.paginated(res, orders, { page: Number(page), total, pages: Math.ceil(total / Number(limit)) });
 });
 
+const ALLOWED_TRANSITIONS = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['processing', 'cancelled'],
+  processing: ['shipped', 'cancelled'],
+  shipped: ['delivered'],
+  delivered: ['refunded'],
+  cancelled: [],
+  refunded: [],
+};
+
 export const updateOrderStatus = asyncHandler(async (req, res) => {
   const { status, trackingNumber, carrier } = req.body;
   const order = await Order.findById(req.params.id).populate('user', 'fcmTokens email');
   if (!order) throw new NotFoundError('Order not found');
+
+  const allowed = ALLOWED_TRANSITIONS[order.orderStatus] ?? [];
+  if (!allowed.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: `Cannot move order from "${order.orderStatus}" to "${status}". Allowed: ${allowed.join(', ') || 'none'}.`,
+    });
+  }
 
   order.orderStatus = status;
   if (trackingNumber) order.trackingNumber = trackingNumber;

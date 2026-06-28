@@ -60,7 +60,6 @@ export default function LoginScreen({ navigation }: any) {
         accessToken: result.data.accessToken,
         refreshToken: result.data.refreshToken,
       }));
-      if (result.data.cart) dispatch(setCart(result.data.cart));
     } catch (err: any) {
       setError('password', { message: err?.data?.message || 'Login failed. Please try again.' });
     }

@@ -1,30 +1,124 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import React, { useMemo } from 'react';
+import {
+  View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator,
+} from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useGetMyOrdersQuery } from '../../redux/api/apiSlice';
 import { useTheme } from '../../context/ThemeContext';
+import { SCREEN_NAMES } from '../../constants';
 
 type NotifIcon = keyof typeof Ionicons.glyphMap;
 
-const MOCK_NOTIFICATIONS: { id: string; type: string; icon: NotifIcon; iconColor: string; title: string; body: string; time: string; read: boolean }[] = [
-  { id: '1', type: 'order', icon: 'cube-outline', iconColor: '#3B82F6', title: 'Order Shipped!', body: 'Your Nike Air Max 90 is on its way.', time: '2m ago', read: false },
-  { id: '2', type: 'sale', icon: 'flame', iconColor: '#F97316', title: 'Flash Sale — 30% OFF', body: 'Limited time: Score big on Jordan 1s and more.', time: '1h ago', read: false },
-  { id: '3', type: 'drop', icon: 'sparkles', iconColor: '#C9A84C', title: 'New Drop Alert', body: 'Yeezy 350 V2 "Onyx" just dropped. Limited stock!', time: '3h ago', read: true },
-  { id: '4', type: 'order', icon: 'checkmark-circle', iconColor: '#22C55E', title: 'Order Delivered', body: 'Your Adidas Ultraboost 22 has been delivered.', time: '1d ago', read: true },
-  { id: '5', type: 'promo', icon: 'gift-outline', iconColor: '#8B5CF6', title: 'Exclusive Offer', body: 'Members get early access to this week\'s limited releases.', time: '2d ago', read: true },
-];
+type OrderNotification = {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  status: string;
+  icon: NotifIcon;
+  iconColor: string;
+  title: string;
+  body: string;
+  timestamp: string;
+};
+
+const STATUS_PRESENTATION: Record<string, { icon: NotifIcon; color: string; title: (orderNumber: string) => string; body: string }> = {
+  pending: {
+    icon: 'receipt-outline',
+    color: '#f59e0b',
+    title: () => 'Order Placed',
+    body: 'We\'ve received your order and are getting it ready.',
+  },
+  confirmed: {
+    icon: 'checkmark-circle-outline',
+    color: '#3b82f6',
+    title: () => 'Order Confirmed',
+    body: 'Payment received. Your order is being prepared.',
+  },
+  processing: {
+    icon: 'cube-outline',
+    color: '#8b5cf6',
+    title: () => 'Order Processing',
+    body: 'Your items are being packed and will ship soon.',
+  },
+  shipped: {
+    icon: 'airplane-outline',
+    color: '#06b6d4',
+    title: () => 'Order Shipped',
+    body: 'Your order is on its way! Track it in order details.',
+  },
+  out_for_delivery: {
+    icon: 'bicycle-outline',
+    color: '#06b6d4',
+    title: () => 'Out for Delivery',
+    body: 'Your order is out for delivery — arriving today!',
+  },
+  delivered: {
+    icon: 'checkmark-done-circle',
+    color: '#10b981',
+    title: () => 'Delivered',
+    body: 'Your order has been delivered. Enjoy your new kicks!',
+  },
+  cancelled: {
+    icon: 'close-circle-outline',
+    color: '#ef4444',
+    title: () => 'Order Cancelled',
+    body: 'Your order has been cancelled.',
+  },
+  refunded: {
+    icon: 'cash-outline',
+    color: '#6b7280',
+    title: () => 'Refund Issued',
+    body: 'Your refund has been processed.',
+  },
+};
+
+const formatTimeAgo = (ts: string): string => {
+  const diff = Date.now() - new Date(ts).getTime();
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(ts).toLocaleDateString();
+};
 
 export default function NotificationsScreen({ navigation }: any) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  const { data, isLoading, isFetching, refetch } = useGetMyOrdersQuery({ limit: 30 });
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  const notifications: OrderNotification[] = useMemo(() => {
+    const orders = data?.data ?? [];
+    const items: OrderNotification[] = [];
+    for (const order of orders) {
+      const events = order.trackingEvents ?? [];
+      for (const event of events) {
+        const preset = STATUS_PRESENTATION[event.status];
+        if (!preset) continue;
+        items.push({
+          id: `${order._id}-${event._id ?? event.timestamp}`,
+          orderId: order._id,
+          orderNumber: order.orderNumber,
+          status: event.status,
+          icon: preset.icon,
+          iconColor: preset.color,
+          title: preset.title(order.orderNumber),
+          body: `${preset.body}  ·  #${order.orderNumber}`,
+          timestamp: event.timestamp,
+        });
+      }
+    }
+    items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    return items;
+  }, [data]);
+
+  const handleNotificationPress = (notif: OrderNotification) => {
+    navigation.navigate(SCREEN_NAMES.ORDER_DETAIL, { orderId: notif.orderId });
   };
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -33,52 +127,63 @@ export default function NotificationsScreen({ navigation }: any) {
           <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: theme.colors.text }]}>Notifications</Text>
-        {unreadCount > 0 ? (
-          <TouchableOpacity onPress={markAllRead}>
-            <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>Mark all read</Text>
-          </TouchableOpacity>
-        ) : <View style={{ width: 60 }} />}
+        <View style={{ width: 24 }} />
       </View>
 
-      <FlatList
-        data={notifications}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
-            <TouchableOpacity
-              style={[
-                styles.notifItem,
-                {
-                  backgroundColor: item.read ? theme.colors.card : theme.colors.surface,
-                  borderBottomColor: theme.colors.border,
-                },
-              ]}
-              onPress={() => setNotifications((prev) => prev.map((n) => n.id === item.id ? { ...n, read: true } : n))}
-            >
-              <View style={[styles.notifIcon, { backgroundColor: item.read ? theme.colors.surface : 'rgba(255,255,255,0.1)' }]}>
-                <Ionicons name={item.icon} size={22} color={item.iconColor} />
-              </View>
-              <View style={styles.notifContent}>
-                <View style={styles.notifHeader}>
-                  <Text style={[styles.notifTitle, { color: theme.colors.text }]}>{item.title}</Text>
-                  <Text style={[styles.notifTime, { color: theme.colors.textTertiary }]}>{item.time}</Text>
+      {isLoading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={theme.colors.text} />
+        </View>
+      ) : (
+        <FlatList
+          data={notifications}
+          keyExtractor={(item) => item.id}
+          refreshControl={
+            <RefreshControl
+              refreshing={isFetching && !isLoading}
+              onRefresh={refetch}
+              tintColor={theme.colors.text}
+            />
+          }
+          renderItem={({ item, index }) => (
+            <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 60).springify()}>
+              <TouchableOpacity
+                style={[
+                  styles.notifItem,
+                  { backgroundColor: theme.colors.card, borderBottomColor: theme.colors.border },
+                ]}
+                onPress={() => handleNotificationPress(item)}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.notifIcon, { backgroundColor: item.iconColor + '20' }]}>
+                  <Ionicons name={item.icon} size={22} color={item.iconColor} />
                 </View>
-                <Text style={[styles.notifBody, { color: theme.colors.textSecondary }]} numberOfLines={2}>
-                  {item.body}
-                </Text>
-              </View>
-              {!item.read && <View style={[styles.unreadDot, { backgroundColor: theme.colors.accent }]} />}
-            </TouchableOpacity>
-          </Animated.View>
-        )}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="notifications-outline" size={72} color={theme.colors.textSecondary} />
-            <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>All caught up!</Text>
-            <Text style={{ color: theme.colors.textSecondary }}>No new notifications.</Text>
-          </View>
-        }
-      />
+                <View style={styles.notifContent}>
+                  <View style={styles.notifHeader}>
+                    <Text style={[styles.notifTitle, { color: theme.colors.text }]}>{item.title}</Text>
+                    <Text style={[styles.notifTime, { color: theme.colors.textTertiary }]}>
+                      {formatTimeAgo(item.timestamp)}
+                    </Text>
+                  </View>
+                  <Text style={[styles.notifBody, { color: theme.colors.textSecondary }]} numberOfLines={2}>
+                    {item.body}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={theme.colors.textTertiary} />
+              </TouchableOpacity>
+            </Animated.View>
+          )}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Ionicons name="notifications-outline" size={72} color={theme.colors.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>No notifications yet</Text>
+              <Text style={{ color: theme.colors.textSecondary, textAlign: 'center', paddingHorizontal: 32 }}>
+                You'll get notifications about your order updates here.
+              </Text>
+            </View>
+          }
+        />
+      )}
     </View>
   );
 }
@@ -107,7 +212,7 @@ const styles = StyleSheet.create({
   notifTitle: { fontSize: 14, fontWeight: '700', flex: 1, marginRight: 8 },
   notifTime: { fontSize: 11 },
   notifBody: { fontSize: 13, lineHeight: 18 },
-  unreadDot: { width: 8, height: 8, borderRadius: 4 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   empty: { alignItems: 'center', justifyContent: 'center', padding: 60, gap: 12 },
-  emptyTitle: { fontSize: 22, fontWeight: '800' },
+  emptyTitle: { fontSize: 20, fontWeight: '800' },
 });

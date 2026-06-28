@@ -54,7 +54,23 @@ export const SCREEN_NAMES = {
   NOTIFICATIONS: 'Notifications',
   SETTINGS: 'Settings',
   ADDRESSES: 'Addresses',
+
+  // Admin
+  ADMIN_ORDERS: 'AdminOrders',
+  ADMIN_DASHBOARD: 'AdminDashboard',
+  ADMIN_PRODUCTS: 'AdminProducts',
+  ADMIN_PROFILE: 'AdminProfile',
 };
+
+export const ORDER_STATUSES = [
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
+  'refunded',
+];
 
 export const ANIMATION_DURATION = {
   fast: 200,

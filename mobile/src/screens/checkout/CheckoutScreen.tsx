@@ -74,18 +74,34 @@ export default function CheckoutScreen({ navigation }: any) {
   const handlePlaceOrder = async () => {
     const address = getValues();
     try {
-      const result = await createOrder({
-        shippingAddress: address,
-        paymentMethod,
-        couponCode: cart?.couponCode,
-      }).unwrap();
+      // Only send fields the backend schema allows; never send null
+      const { fullName, line1, line2, city, state, country, postalCode, phone } = address;
+      const shippingAddress: any = {
+        fullName,
+        line1,
+        city,
+        state,
+        country: country || 'US',
+        postalCode,
+      };
+      if (line2) shippingAddress.line2 = line2;
+      if (phone) shippingAddress.phone = phone;
+
+      const payload: any = { shippingAddress, paymentMethod };
+      if (cart?.couponCode) payload.couponCode = cart.couponCode;
+
+      const result = await createOrder(payload).unwrap();
 
       navigation.replace(SCREEN_NAMES.ORDER_SUCCESS, {
         orderNumber: result.data?.order?.orderNumber,
         total: result.data?.order?.totalAmount,
       });
     } catch (err: any) {
-      dispatch(showToast({ message: err?.data?.message || 'Order failed. Try again.', type: 'error' }));
+      const firstFieldError = err?.data?.errors?.[0];
+      const message = firstFieldError
+        ? `${firstFieldError.field}: ${firstFieldError.message}`
+        : err?.data?.message || 'Order failed. Try again.';
+      dispatch(showToast({ message, type: 'error' }));
     }
   };
 

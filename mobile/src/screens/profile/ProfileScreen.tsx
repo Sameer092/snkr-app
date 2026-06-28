@@ -7,13 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 
-import { useGetMyOrdersQuery } from '../../redux/api/apiSlice';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useGetMyOrdersQuery, useLogoutMutation } from '../../redux/api/apiSlice';
 import { useAppDispatch, useAppSelector } from '../../redux/store';
 import { logout } from '../../redux/slices/authSlice';
 import { useTheme } from '../../context/ThemeContext';
 import { SCREEN_NAMES } from '../../constants';
 
-const ProfileMenuItem = ({ icon, label, value, onPress, theme, isDestructive }: any) => (
+const ProfileMenuItem = ({ icon, label, value, onPress, theme, isDestructive, badge }: any) => (
   <TouchableOpacity
     onPress={onPress}
     style={[styles.menuItem, { borderBottomColor: theme.colors.border }]}
@@ -25,6 +26,19 @@ const ProfileMenuItem = ({ icon, label, value, onPress, theme, isDestructive }: 
     <Text style={[styles.menuLabel, { color: isDestructive ? theme.colors.error : theme.colors.text }]}>
       {label}
     </Text>
+    {badge ? (
+      <View style={{
+        marginLeft: 8,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 4,
+        backgroundColor: theme.colors.text,
+      }}>
+        <Text style={{ color: theme.colors.background, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 }}>
+          {badge}
+        </Text>
+      </View>
+    ) : null}
     {value ? <Text style={[styles.menuValue, { color: theme.colors.textSecondary }]}>{value}</Text> : null}
     <Ionicons name="chevron-forward" size={16} color={theme.colors.textTertiary} style={{ marginLeft: 'auto' }} />
   </TouchableOpacity>
@@ -36,15 +50,26 @@ export default function ProfileScreen({ navigation }: any) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   const { data: ordersData } = useGetMyOrdersQuery({ limit: 1 });
+  const [serverLogout] = useLogoutMutation();
 
   const handleLogout = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => dispatch(logout()) },
+      {
+        text: 'Sign Out',
+        style: 'destructive',
+        onPress: async () => {
+          const refreshToken = await AsyncStorage.getItem('refreshToken');
+          if (refreshToken) {
+            try { await serverLogout({ refreshToken }).unwrap(); } catch {}
+          }
+          dispatch(logout());
+        },
+      },
     ]);
   };
 
-  const menuSections: { title: string; items: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }[] }[] = [
+  const menuSections: { title: string; items: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; badge?: string }[] }[] = [
     {
       title: 'Shopping',
       items: [

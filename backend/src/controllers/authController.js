@@ -188,7 +188,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
 });
 
 export const getMe = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).populate('wishlist', 'title images price salePrice');
+  const user = await User.findById(req.user._id);
   ApiResponse.success(res, { user: user.toSafeObject() });
 });
 

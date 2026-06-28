@@ -30,9 +30,17 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
         extraOptions,
       );
       if (refreshResult.data) {
-        const { accessToken } = refreshResult.data as { accessToken: string };
-        api.dispatch(setAccessToken(accessToken));
-        result = await baseQuery(args, api, extraOptions);
+        const payload = (refreshResult.data as any)?.data ?? {};
+        const { accessToken, refreshToken: newRefreshToken } = payload;
+        if (accessToken) {
+          api.dispatch(setAccessToken(accessToken));
+          if (newRefreshToken) {
+            await AsyncStorage.setItem('refreshToken', newRefreshToken);
+          }
+          result = await baseQuery(args, api, extraOptions);
+        } else {
+          api.dispatch(logout());
+        }
       } else {
         api.dispatch(logout());
       }
@@ -58,6 +66,9 @@ export const api = createApi({
     }),
     googleAuth: builder.mutation<any, { idToken: string }>({
       query: (body) => ({ url: '/auth/google', method: 'POST', body }),
+    }),
+    logout: builder.mutation<any, { refreshToken: string }>({
+      query: (body) => ({ url: '/auth/logout', method: 'POST', body }),
     }),
     getMe: builder.query<any, void>({
       query: () => '/auth/me',
@@ -142,6 +153,20 @@ export const api = createApi({
       invalidatesTags: ['Order'],
     }),
 
+    // Admin
+    getAllOrders: builder.query<any, { page?: number; limit?: number; status?: string }>({
+      query: (params) => ({ url: '/orders', params }),
+      providesTags: ['Order'],
+    }),
+    updateOrderStatus: builder.mutation<any, { id: string; orderStatus: string; trackingNumber?: string }>({
+      query: ({ id, orderStatus, trackingNumber }) => ({
+        url: `/orders/${id}/status`,
+        method: 'PATCH',
+        body: { status: orderStatus, ...(trackingNumber && { trackingNumber }) },
+      }),
+      invalidatesTags: ['Order'],
+    }),
+
     // Wishlist
     getWishlist: builder.query<any, void>({
       query: () => '/wishlist',
@@ -158,6 +183,7 @@ export const {
   useRegisterMutation,
   useLoginMutation,
   useGoogleAuthMutation,
+  useLogoutMutation,
   useGetMeQuery,
   useUpdateProfileMutation,
   useGetProductsQuery,
@@ -177,6 +203,8 @@ export const {
   useGetMyOrdersQuery,
   useGetOrderQuery,
   useCancelOrderMutation,
+  useGetAllOrdersQuery,
+  useUpdateOrderStatusMutation,
   useGetWishlistQuery,
   useToggleWishlistMutation,
 } = api;

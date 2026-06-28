@@ -20,19 +20,26 @@ export default function ForgotPasswordScreen({ navigation }: any) {
   const [sent, setSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const { control, handleSubmit, formState: { errors } } = useForm<FormData>({
+  const { control, handleSubmit, setError, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
   });
 
   const onSubmit = async (data: FormData) => {
     setIsLoading(true);
     try {
-      await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+      const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      setSent(true);
+      if (res.ok) {
+        setSent(true);
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setError('email', { message: json?.message ?? 'Something went wrong. Please try again.' });
+      }
+    } catch (err) {
+      setError('email', { message: 'Network error. Please check your connection.' });
     } finally {
       setIsLoading(false);
     }

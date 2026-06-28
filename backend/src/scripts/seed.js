@@ -3,6 +3,7 @@ import slugify from 'slugify';
 import { config } from '../config/index.js';
 import { Product } from '../models/Product.js';
 import { Coupon } from '../models/Coupon.js';
+import { User } from '../models/User.js';
 import { logger } from '../utils/logger.js';
 
 const SIZES = ['7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12'];
@@ -358,6 +359,18 @@ async function seed() {
 
     const createdCoupons = await Coupon.insertMany(coupons);
     logger.info(`✅ Inserted ${createdCoupons.length} coupons`);
+
+    // Admin user (uses User.create to trigger bcrypt pre-save hook)
+    const ADMIN_EMAIL = 'admin@snkr.app';
+    await User.deleteOne({ email: ADMIN_EMAIL });
+    await User.create({
+      name: 'SNKR Admin',
+      email: ADMIN_EMAIL,
+      password: 'Admin1234',
+      role: 'admin',
+      isEmailVerified: true,
+    });
+    logger.info(`✅ Created admin user: ${ADMIN_EMAIL} / Admin1234`);
 
     logger.info('🎉 Seeding complete!');
     await mongoose.disconnect();
