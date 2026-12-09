@@ -8,7 +8,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 import { StatusBar } from 'expo-status-bar';
 import { store, persistor } from './src/store';
 import Main from './src/stacks';
-import { Loader, Toast } from './src/components/common';
+import { Loader, Toast, ErrorBoundary } from './src/components/common';
 
 function App() {
   return (
@@ -17,7 +17,9 @@ function App() {
         <Provider store={store}>
           <PersistGate loading={null} persistor={persistor}>
             <StatusBar style="light" />
-            <Main />
+            <ErrorBoundary>
+              <Main />
+            </ErrorBoundary>
             <Loader />
             <Toast />
           </PersistGate>

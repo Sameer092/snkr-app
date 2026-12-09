@@ -8,17 +8,23 @@ import { wp } from '@utils/utilities';
 import { fetchWishlist, toggleWishlist } from '@store/Wishlist/actions';
 import ProductCard from '@components/ProductCard';
 import { EmptyState, Header, Skeleton } from '@components/common';
+import { showToast } from '@store/Common/actions';
+import { errorMessage } from '@library/api';
 
-function Wishlist({ navigation, fetchWishlist, toggleWishlist }) {
+function Wishlist({ navigation, fetchWishlist, toggleWishlist, showToast }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setFailed(false);
     try {
       const res = await fetchWishlist();
       setItems(res?.wishlist ?? res?.data?.wishlist ?? res ?? []);
-    } catch (e) {}
+    } catch (e) {
+      setFailed(true);
+    }
     setLoading(false);
   }, []);
 
@@ -28,7 +34,9 @@ function Wishlist({ navigation, fetchWishlist, toggleWishlist }) {
     try {
       await toggleWishlist(productId);
       load();
-    } catch (e) {}
+    } catch (e) {
+      showToast({ message: errorMessage(e), type: 'error' });
+    }
   };
 
   return (
@@ -43,6 +51,14 @@ function Wishlist({ navigation, fetchWishlist, toggleWishlist }) {
           contentContainerStyle={styles.grid}
           columnWrapperStyle={{ gap: wp(3), marginBottom: wp(3) }}
           renderItem={() => <Skeleton width={wp(44)} height={wp(60)} borderRadius={wp(4)} />}
+        />
+      ) : failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="Could not load your wishlist"
+          description="Check your connection and try again."
+          actionLabel="Retry"
+          onAction={load}
         />
       ) : items.length === 0 ? (
         <EmptyState
@@ -84,6 +100,6 @@ const styles = StyleSheet.create({
   },
 });
 
-let enhancer = connect(null, { fetchWishlist, toggleWishlist });
+let enhancer = connect(null, { fetchWishlist, toggleWishlist, showToast });
 
 export default enhancer(Wishlist);

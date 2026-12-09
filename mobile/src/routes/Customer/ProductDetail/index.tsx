@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -13,7 +13,8 @@ import { addItem } from '@store/Cart/actions';
 import { toggleWishlist } from '@store/Wishlist/actions';
 import { showHUD, hideHUD } from '@store/Loader/actions';
 import { showToast } from '@store/Common/actions';
-import { Button, Skeleton } from '@components/common';
+import { Button, Skeleton, EmptyState } from '@components/common';
+import { isOnSale, effectivePrice } from '@utils/pricing';
 import { errorMessage } from '@library/api';
 
 const { width: W } = Dimensions.get('window');
@@ -26,15 +27,21 @@ function ProductDetail({ navigation, route, user, fetchProduct, addItem, toggleW
   const [imageIdx, setImageIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState(null);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetchProduct(productId);
-        setProduct(res?.product ?? res?.data?.product ?? res);
-      } catch (e) {}
-      setLoading(false);
-    })();
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const res = await fetchProduct(productId);
+      setProduct(res?.product ?? res?.data?.product ?? res);
+    } catch (e) {
+      setFailed(true);
+    }
+    setLoading(false);
   }, [productId]);
+
+  useEffect(() => { load(); }, [load]);
 
   const isInWishlist = user?.wishlist?.includes?.(productId);
 
@@ -56,8 +63,24 @@ function ProductDetail({ navigation, route, user, fetchProduct, addItem, toggleW
 
   const onWishlist = async () => {
     Haptics.selectionAsync();
-    try { await toggleWishlist(productId); } catch (e) {}
+    try { await toggleWishlist(productId); } catch (e) { showToast({ message: errorMessage(e), type: 'error' }); }
   };
+
+  // Before this, a failed request left the skeleton on screen for ever.
+  if (failed || (!loading && !product)) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top, justifyContent: 'center' }]}>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="Could not load this product"
+          description="It may have been removed, or the connection failed."
+          actionLabel="Retry"
+          onAction={load}
+        />
+        <Button label="Go back" variant="ghost" onPress={() => navigation.goBack()} />
+      </View>
+    );
+  }
 
   if (loading || !product) {
     return (
@@ -74,7 +97,7 @@ function ProductDetail({ navigation, route, user, fetchProduct, addItem, toggleW
 
   const images = product.images ?? [];
   const sizes = product.availableSizes ?? [];
-  const onSale = product.salePrice && product.salePrice < product.price;
+  const onSale = isOnSale(product);
 
   return (
     <View style={styles.container}>
@@ -114,7 +137,7 @@ function ProductDetail({ navigation, route, user, fetchProduct, addItem, toggleW
           <Text style={styles.brand}>{product.brand}</Text>
           <Text style={styles.title}>{product.title}</Text>
           <View style={styles.priceRow}>
-            <Text style={styles.price}>{currency(onSale ? product.salePrice : product.price)}</Text>
+            <Text style={styles.price}>{currency(effectivePrice(product))}</Text>
             {onSale ? <Text style={styles.priceOld}>{currency(product.price)}</Text> : null}
           </View>
           <Text style={styles.section}>Description</Text>
