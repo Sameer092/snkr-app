@@ -35,7 +35,8 @@
           "enableGooglePay": true
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-secure-store"
     ]
   }
 }
