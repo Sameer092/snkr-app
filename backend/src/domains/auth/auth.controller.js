@@ -1,5 +1,7 @@
 import { OAuth2Client } from 'google-auth-library';
 import { User } from './auth.model.js';
+import { Cart } from '../cart/cart.model.js';
+import { Product } from '../products/products.model.js';
 import { tokenService } from '../../lib/tokens.js';
 import { emailService } from '../../lib/email.js';
 import { stripeService } from '../../lib/stripe.js';
@@ -172,8 +174,8 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
     await user.save({ validateBeforeSave: false });
 
-    const resetUrl = `${config.clientUrl}/reset-password?token=${token}`;
-    await emailService.sendPasswordReset(email, resetUrl);
+    // There is no web client to link to; the user pastes this code into the app.
+    await emailService.sendPasswordReset(email, token);
   }
 
   ApiResponse.success(res, null, 'If that email exists, a reset link has been sent');
@@ -213,4 +215,22 @@ export const updateProfile = asyncHandler(async (req, res) => {
     { new: true, runValidators: true },
   );
   ApiResponse.success(res, { user: user.toSafeObject() }, 'Profile updated');
+});
+
+export const deleteAccount = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select('+password');
+
+  if (user.password) {
+    const ok = req.body.password && (await user.comparePassword(req.body.password));
+    if (!ok) throw new UnauthorizedError('Password is incorrect');
+  }
+
+  // Personal data goes: the account, its cart, its reviews. Orders stay as business
+  // records but no longer point at a user document.
+  await Cart.deleteOne({ user: user._id });
+  await Product.updateMany({ 'reviews.user': user._id }, { $pull: { reviews: { user: user._id } } });
+  await User.deleteOne({ _id: user._id });
+
+  tokenService.clearRefreshTokenCookie(res);
+  ApiResponse.success(res, null, 'Account deleted');
 });

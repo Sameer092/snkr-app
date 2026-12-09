@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   register, login, googleAuth, refreshToken, logout,
-  forgotPassword, resetPassword, getMe, updateProfile,
+  forgotPassword, resetPassword, getMe, updateProfile, deleteAccount,
 } from './auth.controller.js';
 import * as schemas from './auth.validators.js';
 import { authenticate } from '../../middleware/auth.js';
@@ -19,5 +19,6 @@ router.post('/forgot-password', authLimiter, validate(schemas.forgotPassword), f
 router.post('/reset-password', authLimiter, validate(schemas.resetPassword), resetPassword);
 router.get('/me', authenticate, getMe);
 router.patch('/me', authenticate, validate(schemas.updateProfile), updateProfile);
+router.delete('/me', authenticate, authLimiter, validate(schemas.deleteAccount), deleteAccount);
 
 export default router;

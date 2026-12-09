@@ -110,7 +110,7 @@ productSchema.pre('save', function (next) {
     this.totalStock = this.variants.reduce((acc, v) => acc + (v.stock || 0), 0);
     this.availableSizes = [...new Set(this.variants.map((v) => v.size))];
   }
-  if (this.reviews?.length) {
+  if (this.isModified('reviews') && this.reviews?.length) {
     const total = this.reviews.reduce((acc, r) => acc + r.rating, 0);
     this.ratingsAverage = parseFloat((total / this.reviews.length).toFixed(1));
     this.ratingsCount = this.reviews.length;

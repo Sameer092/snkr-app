@@ -156,7 +156,8 @@ export const getOrder = asyncHandler(async (req, res) => {
   if (!order) throw new NotFoundError('Order not found');
 
   const isStaff = ['admin', 'super_admin'].includes(req.user.role);
-  if (order.user._id.toString() !== req.user._id.toString() && !isStaff) {
+  // order.user is null when the buyer has deleted their account.
+  if (order.user?._id.toString() !== req.user._id.toString() && !isStaff) {
     throw new ForbiddenError();
   }
 
@@ -234,7 +235,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   await order.save();
   if (status === 'refunded') await refundIfPaid(order);
 
-  const tokens = order.user.fcmTokens || [];
+  const tokens = order.user?.fcmTokens || [];
   if (tokens.length && status === 'shipped') {
     const notif = notificationService.templates.orderShipped(order.orderNumber, carrier || 'carrier');
     await notificationService.sendToMultiple(tokens, notif);
