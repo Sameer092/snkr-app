@@ -74,6 +74,14 @@ function Profile({ navigation, user, signOut }) {
           <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
         </TouchableOpacity>
 
+        <TouchableOpacity onPress={() => navigation.navigate('DeleteAccount')} style={[styles.card, styles.menuItem, { marginTop: wp(2) }]} activeOpacity={0.7}>
+          <View style={styles.menuIcon}>
+            <Ionicons name="trash-outline" size={18} color={colors.error} />
+          </View>
+          <Text style={[styles.menuLabel, { color: colors.error }]}>Delete Account</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+        </TouchableOpacity>
+
         <Text style={styles.version}>SNKR v1.0.0</Text>
       </View>
     </ScrollView>

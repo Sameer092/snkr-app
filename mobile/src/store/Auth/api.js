@@ -8,5 +8,6 @@ const me = () => api.get('/auth/me').then((r) => r.data?.data?.user);
 const updateProfile = (body) => api.patch('/auth/me', body).then((r) => r.data?.data?.user);
 const forgotPassword = (body) => api.post('/auth/forgot-password', body);
 const resetPassword = (body) => api.post('/auth/reset-password', body);
+const deleteAccount = (body) => api.delete('/auth/me', { data: body });
 
-export { register, login, googleAuth, logoutApi, me, updateProfile, forgotPassword, resetPassword };
+export { register, login, googleAuth, logoutApi, me, updateProfile, forgotPassword, resetPassword, deleteAccount };

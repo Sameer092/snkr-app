@@ -46,7 +46,13 @@ const updateUser = (body) => async (dispatch) => {
   return user;
 };
 
+const deleteAccount = (body) => async (dispatch) => {
+  await Api.deleteAccount(body);
+  await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
+  dispatch({ type: 'RESET_STATE' });
+};
+
 const forgotPassword = (body) => async () => Api.forgotPassword(body);
 const resetPassword = (body) => async () => Api.resetPassword(body);
 
-export { setCredentials, signIn, signUp, signInWithGoogle, signOut, loadCurrentUser, updateUser, forgotPassword, resetPassword };
+export { setCredentials, signIn, signUp, signInWithGoogle, signOut, loadCurrentUser, updateUser, forgotPassword, resetPassword, deleteAccount };
