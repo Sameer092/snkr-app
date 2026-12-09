@@ -1,0 +1,72 @@
+const API_BASE_URL = __DEV__
+  ? 'http://localhost:5001/api'
+  : 'https://api.sneakers.app/api';
+
+const TAX_RATE = 0.08;
+const FREE_SHIPPING_THRESHOLD = 100;
+const STANDARD_SHIPPING = 9.99;
+
+const BRANDS = [
+  'Nike', 'Adidas', 'Jordan', 'New Balance', 'Puma',
+  'Reebok', 'Converse', 'Vans', 'Asics', 'Saucony',
+  'Brooks', 'On Running', 'Hoka', 'Salomon', 'Yeezy',
+];
+
+const CATEGORIES = [
+  { id: 'running', label: 'Running' },
+  { id: 'basketball', label: 'Basketball' },
+  { id: 'lifestyle', label: 'Lifestyle' },
+  { id: 'training', label: 'Training' },
+  { id: 'skate', label: 'Skate' },
+  { id: 'limited', label: 'Limited' },
+  { id: 'collaboration', label: 'Collab' },
+];
+
+const SIZES_US = [
+  '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5',
+  '10', '10.5', '11', '11.5', '12', '13', '14',
+];
+
+const SORT_OPTIONS = [
+  { id: 'newest', label: 'Newest' },
+  { id: 'price_asc', label: 'Price: Low to High' },
+  { id: 'price_desc', label: 'Price: High to Low' },
+  { id: 'popular', label: 'Most Popular' },
+  { id: 'rating', label: 'Top Rated' },
+];
+
+const ORDER_STATUSES = [
+  'pending', 'confirmed', 'processing', 'shipped',
+  'delivered', 'cancelled', 'refunded',
+];
+
+const ALLOWED_TRANSITIONS = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['processing', 'cancelled'],
+  processing: ['shipped', 'cancelled'],
+  shipped: ['delivered'],
+  delivered: ['refunded'],
+  cancelled: [],
+  refunded: [],
+};
+
+const PAYMENT_METHODS = [
+  { id: 'stripe', label: 'Credit / Debit Card', icon: 'card-outline' },
+  { id: 'apple_pay', label: 'Apple Pay', icon: 'logo-apple' },
+  { id: 'google_pay', label: 'Google Pay', icon: 'logo-google' },
+  { id: 'cod', label: 'Cash on Delivery', icon: 'cash-outline' },
+];
+
+export {
+  API_BASE_URL,
+  TAX_RATE,
+  FREE_SHIPPING_THRESHOLD,
+  STANDARD_SHIPPING,
+  BRANDS,
+  CATEGORIES,
+  SIZES_US,
+  SORT_OPTIONS,
+  ORDER_STATUSES,
+  ALLOWED_TRANSITIONS,
+  PAYMENT_METHODS,
+};
