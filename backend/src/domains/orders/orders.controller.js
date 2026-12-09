@@ -1,6 +1,10 @@
+import mongoose from 'mongoose';
 import { Order } from './orders.model.js';
+import {
+  reserveStock, releaseStock, claimCoupon, releaseCoupon,
+  cancelOrderAndRestock, refundIfPaid, handleStripeEvent,
+} from './orders.service.js';
 import { Cart } from '../cart/cart.model.js';
-import { Product } from '../products/products.model.js';
 import { Coupon } from '../coupons/coupons.model.js';
 import { stripeService } from '../../lib/stripe.js';
 import { notificationService } from '../../lib/notifications.js';
@@ -8,119 +12,122 @@ import { emailService } from '../../lib/email.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { NotFoundError, ApiError, ForbiddenError } from '../../utils/ApiError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
-
-const TAX_RATE = 0.08;
-const SHIPPING_THRESHOLD = 100;
-const SHIPPING_COST = 9.99;
+import { logger } from '../../utils/logger.js';
+import { effectivePrice, round2, computeTotals } from '../../utils/money.js';
 
 export const createOrder = asyncHandler(async (req, res) => {
   const { shippingAddress, paymentMethod, couponCode } = req.body;
 
+  // Fail before touching stock when the card flow cannot work at all.
+  if (paymentMethod === 'stripe' && !stripeService.isConfigured()) {
+    throw new ApiError(503, 'Card payments are not configured');
+  }
+
   const cart = await Cart.findOne({ user: req.user._id }).populate({
     path: 'items.product',
-    select: 'title images price salePrice variants isActive totalStock',
+    select: 'title images price salePrice saleEndsAt variants isActive',
   });
 
-  if (!cart || !cart.items.filter((i) => !i.savedForLater).length) {
-    throw new ApiError(400, 'Cart is empty');
-  }
+  const activeItems = (cart?.items ?? []).filter((i) => !i.savedForLater);
+  if (!activeItems.length) throw new ApiError(400, 'Cart is empty');
 
-  const activeItems = cart.items.filter((i) => !i.savedForLater);
+  // Everything taken below is recorded here so a failure half-way can put it back.
+  // (A standalone MongoDB has no transactions, so the undo is explicit.)
+  const reserved = [];
+  let claimedCoupon = null;
+  let paymentIntent;
+  let order;
 
-  const orderItems = [];
-  for (const item of activeItems) {
-    if (!item.product.isActive) throw new ApiError(400, `${item.product.title} is no longer available`);
-    const variant = item.product.variants.find((v) => v.size === item.size);
-    if (!variant || variant.stock < item.quantity) {
-      throw new ApiError(400, `Insufficient stock for ${item.product.title} (${item.size})`);
+  try {
+    for (const item of activeItems) {
+      const product = item.product;
+      if (!product || !product.isActive) {
+        throw new ApiError(400, `${product?.title ?? 'A product in your cart'} is no longer available`);
+      }
+      const variant = product.variants.find((v) => v.size === item.size);
+      const unitPrice = effectivePrice(product);
+      const line = {
+        product: product._id,
+        title: product.title,
+        image: product.images[0]?.url,
+        size: item.size,
+        colorway: item.colorway,
+        sku: variant?.sku,
+        quantity: item.quantity,
+        unitPrice,
+        totalPrice: round2(unitPrice * item.quantity),
+      };
+      if (!variant || !(await reserveStock(line))) {
+        throw new ApiError(400, `Insufficient stock for ${product.title} (${item.size})`);
+      }
+      reserved.push(line);
     }
-    const unitPrice = item.product.salePrice || item.product.price;
-    orderItems.push({
-      product: item.product._id,
-      title: item.product.title,
-      image: item.product.images[0]?.url,
-      size: item.size,
-      colorway: item.colorway,
-      sku: variant.sku,
-      quantity: item.quantity,
-      unitPrice,
-      totalPrice: unitPrice * item.quantity,
-    });
-  }
 
-  const subtotal = orderItems.reduce((acc, i) => acc + i.totalPrice, 0);
-  const shippingCost = subtotal >= SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
-  const taxAmount = subtotal * TAX_RATE;
+    const subtotal = reserved.reduce((acc, i) => acc + i.totalPrice, 0);
 
-  let discountAmount = 0;
-  if (couponCode || cart.couponCode) {
-    const code = couponCode || cart.couponCode;
-    const coupon = await Coupon.findOne({ code: code.toUpperCase() });
-    if (coupon) {
-      const validity = coupon.isValid(subtotal, req.user._id);
-      if (validity.valid) {
-        discountAmount = coupon.calculateDiscount(subtotal);
-        await Coupon.findByIdAndUpdate(coupon._id, {
-          $inc: { usedCount: 1 },
-          $push: { usedBy: req.user._id },
-        });
+    let discount = 0;
+    const code = (couponCode || cart.couponCode)?.toUpperCase();
+    if (code) {
+      const coupon = await Coupon.findOne({ code });
+      const validity = coupon?.isValid(subtotal, req.user._id);
+      if (validity?.valid && (await claimCoupon(coupon, req.user._id))) {
+        discount = coupon.calculateDiscount(subtotal);
+        claimedCoupon = coupon;
+      } else if (couponCode) {
+        // The buyer asked for this code just now; charging full price silently would surprise them.
+        throw new ApiError(400, (validity?.valid ? null : validity?.message) ?? 'Coupon is no longer available');
       }
     }
+
+    const totals = computeTotals(subtotal, discount);
+    const orderId = new mongoose.Types.ObjectId();
+
+    if (paymentMethod === 'stripe') {
+      paymentIntent = await stripeService.createPaymentIntent(
+        totals.totalAmount,
+        'usd',
+        req.user.stripeCustomerId,
+        { orderId: orderId.toString(), userId: req.user._id.toString() },
+      );
+    }
+
+    order = await Order.create({
+      _id: orderId,
+      user: req.user._id,
+      items: reserved,
+      shippingAddress,
+      paymentMethod,
+      paymentStatus: paymentMethod === 'cod' ? 'pending' : 'processing',
+      stripePaymentIntentId: paymentIntent?.id,
+      ...totals,
+      couponCode: claimedCoupon?.code,
+      trackingEvents: [{ status: 'pending', description: 'Order placed', timestamp: new Date() }],
+    });
+  } catch (err) {
+    await releaseStock(reserved).catch((e) => logger.error(`Stock release failed: ${e.message}`));
+    if (claimedCoupon) {
+      await releaseCoupon(claimedCoupon, req.user._id).catch((e) => logger.error(`Coupon release failed: ${e.message}`));
+    }
+    throw err;
   }
 
-  const totalAmount = subtotal + shippingCost + taxAmount - discountAmount;
+  cart.items = cart.items.filter((i) => i.savedForLater);
+  cart.couponCode = null;
+  cart.couponDiscount = 0;
+  await cart.save();
 
-  const order = await Order.create({
-    user: req.user._id,
-    items: orderItems,
-    shippingAddress,
-    paymentMethod,
-    paymentStatus: paymentMethod === 'cod' ? 'pending' : 'processing',
-    subtotal,
-    shippingCost,
-    taxAmount,
-    discountAmount,
-    couponCode: couponCode || cart.couponCode,
-    totalAmount,
-    trackingEvents: [{
-      status: 'pending',
-      description: 'Order placed',
-      timestamp: new Date(),
-    }],
-  });
-
-  let clientSecret;
-  if (paymentMethod === 'stripe') {
-    const paymentIntent = await stripeService.createPaymentIntent(
-      totalAmount,
-      'usd',
-      req.user.stripeCustomerId,
-      { orderId: order._id.toString(), userId: req.user._id.toString() },
-    );
-    clientSecret = paymentIntent.client_secret;
-    order.stripePaymentIntentId = paymentIntent.id;
-    await order.save();
+  // The order exists now; a failed push or email must not turn the response into an error.
+  try {
+    const tokens = req.user.fcmTokens || [];
+    if (tokens.length) {
+      await notificationService.sendToMultiple(tokens, notificationService.templates.orderConfirmed(order.orderNumber));
+    }
+    await emailService.sendOrderConfirmation(req.user.email, order.orderNumber, order.items, order.totalAmount);
+  } catch (err) {
+    logger.error(`Order ${order.orderNumber} notification failed: ${err.message}`);
   }
 
-  for (const item of activeItems) {
-    await Product.updateOne(
-      { _id: item.product._id, 'variants.size': item.size },
-      { $inc: { 'variants.$.stock': -item.quantity, soldCount: item.quantity } },
-    );
-  }
-
-  await Cart.findByIdAndUpdate(cart._id, {
-    $set: { items: [], couponCode: null, couponDiscount: 0 },
-  });
-
-  const tokens = req.user.fcmTokens || [];
-  if (tokens.length) {
-    const notif = notificationService.templates.orderConfirmed(order.orderNumber);
-    await notificationService.sendToMultiple(tokens, notif);
-  }
-  await emailService.sendOrderConfirmation(req.user.email, order.orderNumber, orderItems, totalAmount);
-
-  ApiResponse.created(res, { order, clientSecret }, 'Order created successfully');
+  ApiResponse.created(res, { order, clientSecret: paymentIntent?.client_secret }, 'Order created successfully');
 });
 
 export const getMyOrders = asyncHandler(async (req, res) => {
@@ -148,7 +155,8 @@ export const getOrder = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id).populate('user', 'name email');
   if (!order) throw new NotFoundError('Order not found');
 
-  if (order.user._id.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+  const isStaff = ['admin', 'super_admin'].includes(req.user.role);
+  if (order.user._id.toString() !== req.user._id.toString() && !isStaff) {
     throw new ForbiddenError();
   }
 
@@ -156,31 +164,14 @@ export const getOrder = asyncHandler(async (req, res) => {
 });
 
 export const cancelOrder = asyncHandler(async (req, res) => {
-  const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
-  if (!order) throw new NotFoundError('Order not found');
+  const filter = { _id: req.params.id, user: req.user._id };
+  const order = await cancelOrderAndRestock(filter, { by: 'customer', reason: req.body.reason });
 
-  const cancellable = ['pending', 'confirmed'];
-  if (!cancellable.includes(order.orderStatus)) {
+  if (!order) {
+    if (!(await Order.exists(filter))) throw new NotFoundError('Order not found');
     throw new ApiError(400, 'Order cannot be cancelled at this stage');
   }
 
-  order.orderStatus = 'cancelled';
-  order.cancelledAt = new Date();
-  order.cancelReason = req.body.reason;
-
-  for (const item of order.items) {
-    await Product.updateOne(
-      { _id: item.product, 'variants.size': item.size },
-      { $inc: { 'variants.$.stock': item.quantity, soldCount: -item.quantity } },
-    );
-  }
-
-  if (order.stripeChargeId && order.paymentStatus === 'paid') {
-    await stripeService.createRefund(order.stripeChargeId);
-    order.paymentStatus = 'refunded';
-  }
-
-  await order.save();
   ApiResponse.success(res, { order }, 'Order cancelled');
 });
 
@@ -217,19 +208,31 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
 
   const allowed = ALLOWED_TRANSITIONS[order.orderStatus] ?? [];
   if (!allowed.includes(status)) {
-    return res.status(400).json({
-      success: false,
-      message: `Cannot move order from "${order.orderStatus}" to "${status}". Allowed: ${allowed.join(', ') || 'none'}.`,
-    });
+    throw new ApiError(400, `Cannot move order from "${order.orderStatus}" to "${status}". Allowed: ${allowed.join(', ') || 'none'}.`);
+  }
+
+  if (status === 'cancelled') {
+    // Same path as a customer cancel, so the stock goes back and a paid order is refunded.
+    const cancelled = await cancelOrderAndRestock(
+      { _id: order._id },
+      { by: 'staff', reason: req.body.description || 'Cancelled by staff' },
+    );
+    if (!cancelled) throw new ApiError(409, 'Order status changed, please reload');
+    return ApiResponse.success(res, { order: cancelled }, 'Order status updated');
   }
 
   order.orderStatus = status;
   if (trackingNumber) order.trackingNumber = trackingNumber;
   if (carrier) order.carrier = carrier;
-  if (status === 'delivered') order.deliveredAt = new Date();
+  if (status === 'delivered') {
+    order.deliveredAt = new Date();
+    // Cash on delivery is collected at the door.
+    if (order.paymentMethod === 'cod') order.paymentStatus = 'paid';
+  }
 
   order.trackingEvents.push({ status, description: req.body.description || status, timestamp: new Date() });
   await order.save();
+  if (status === 'refunded') await refundIfPaid(order);
 
   const tokens = order.user.fcmTokens || [];
   if (tokens.length && status === 'shipped') {
@@ -250,24 +253,7 @@ export const stripeWebhook = asyncHandler(async (req, res) => {
     return res.status(400).send('Webhook signature verification failed');
   }
 
-  if (event.type === 'payment_intent.succeeded') {
-    const pi = event.data.object;
-    await Order.findOneAndUpdate(
-      { stripePaymentIntentId: pi.id },
-      {
-        $set: {
-          paymentStatus: 'paid',
-          orderStatus: 'confirmed',
-          stripeChargeId: pi.latest_charge,
-        },
-      },
-    );
-  }
-
-  if (event.type === 'payment_intent.payment_failed') {
-    const pi = event.data.object;
-    await Order.findOneAndUpdate({ stripePaymentIntentId: pi.id }, { paymentStatus: 'failed' });
-  }
+  await handleStripeEvent(event);
 
   res.json({ received: true });
 });
