@@ -1,6 +1,14 @@
-const API_BASE_URL = __DEV__
-  ? 'http://localhost:5001/api'
-  : 'https://api.sneakers.app/api';
+import { Platform } from 'react-native';
+
+// Set EXPO_PUBLIC_API_URL in mobile/.env (see .env.example). The fallback only suits a
+// simulator on the same machine as the API; the Android emulator reaches the host at 10.0.2.2.
+const DEV_API_URL = Platform.OS === 'android' ? 'http://10.0.2.2:5001/api' : 'http://localhost:5001/api';
+const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || DEV_API_URL).replace(/\/+$/, '');
+
+if (!__DEV__ && !API_BASE_URL.startsWith('https://')) {
+  // A release build must never send passwords and tokens over plain http.
+  console.error('EXPO_PUBLIC_API_URL must be an https URL in release builds.');
+}
 
 const TAX_RATE = 0.08;
 const FREE_SHIPPING_THRESHOLD = 100;
