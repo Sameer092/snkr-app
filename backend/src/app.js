@@ -10,7 +10,11 @@ import swaggerUi from 'swagger-ui-express';
 
 import { globalLimiter } from './middleware/rateLimiter.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
-import routes from './routes/index.js';
+import authRoutes from './domains/auth/auth.routes.js';
+import productRoutes from './domains/products/products.routes.js';
+import cartRoutes from './domains/cart/cart.routes.js';
+import orderRoutes from './domains/orders/orders.routes.js';
+import wishlistRoutes from './domains/wishlist/wishlist.routes.js';
 import { initOrderSocket } from './sockets/orderSocket.js';
 import { logger } from './utils/logger.js';
 import { config } from './config/index.js';
@@ -27,7 +31,6 @@ const io = new SocketIOServer(httpServer, {
 initOrderSocket(io);
 app.set('io', io);
 
-// Security
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({
   origin: [config.clientUrl, 'http://localhost:8081', 'exp://'],
@@ -35,32 +38,34 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 }));
 
-// Body parsing — webhook needs raw body, must be before express.json()
 app.use('/api/orders/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 app.use(compression());
 
-// Logging
 app.use(morgan('combined', {
   stream: { write: (msg) => logger.http(msg.trim()) },
   skip: () => config.env === 'test',
 }));
 
-// Rate limiting
 app.use('/api', globalLimiter);
 
-// API docs
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customCss: '.swagger-ui .topbar { background: #0a0a0a; }',
   customSiteTitle: 'SNKR API Docs',
 }));
 
-// Routes
-app.use('/api', routes);
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/wishlist', wishlistRoutes);
 
-// Error handling
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), uptime: process.uptime() });
+});
+
 app.use(notFound);
 app.use(errorHandler);
 

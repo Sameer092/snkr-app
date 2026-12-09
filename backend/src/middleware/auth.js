@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config/index.js';
-import { User } from '../models/User.js';
+import { User } from '../domains/auth/auth.model.js';
 import { UnauthorizedError, ForbiddenError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -44,9 +44,7 @@ export const optionalAuth = asyncHandler(async (req, _res, next) => {
       const token = authHeader.split(' ')[1];
       const decoded = jwt.verify(token, config.jwt.accessSecret);
       req.user = await User.findById(decoded.userId).select('-password -refreshTokens');
-    } catch {
-      // silently ignore
-    }
+    } catch {}
   }
   next();
 });

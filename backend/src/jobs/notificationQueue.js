@@ -1,5 +1,5 @@
 import { Queue, Worker } from 'bullmq';
-import { notificationService } from '../services/notificationService.js';
+import { notificationService } from '../lib/notifications.js';
 import { logger } from '../utils/logger.js';
 
 const connection = { host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379') };

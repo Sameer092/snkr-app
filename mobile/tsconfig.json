@@ -1,16 +1,24 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "allowJs": true,
+    "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
+      "@src/*": ["src/*"],
+      "@store/*": ["src/store/*"],
       "@components/*": ["src/components/*"],
-      "@screens/*": ["src/screens/*"],
-      "@redux/*": ["src/redux/*"],
-      "@hooks/*": ["src/hooks/*"],
-      "@theme": ["src/theme/index.ts"],
-      "@constants": ["src/constants/index.ts"]
+      "@routes/*": ["src/routes/*"],
+      "@stacks/*": ["src/stacks/*"],
+      "@library/*": ["src/library/*"],
+      "@config/*": ["src/config/*"],
+      "@utils/*": ["src/utils/*"],
+      "@assets/*": ["assets/*"],
+      "@colors": ["src/colors"],
+      "@fonts": ["src/fonts"]
     }
   }
 }

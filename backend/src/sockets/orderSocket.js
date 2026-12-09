@@ -1,8 +1,7 @@
 import { logger } from '../utils/logger.js';
-import { tokenService } from '../services/tokenService.js';
+import { tokenService } from '../lib/tokens.js';
 
 export const initOrderSocket = (io) => {
-  // Auth middleware for socket connections
   io.use((socket, next) => {
     const token = socket.handshake.auth.token;
     if (!token) return next(new Error('Authentication required'));
@@ -20,7 +19,6 @@ export const initOrderSocket = (io) => {
   io.on('connection', (socket) => {
     logger.info(`Socket connected: ${socket.id} (user: ${socket.userId})`);
 
-    // Join personal room
     socket.join(`user:${socket.userId}`);
 
     socket.on('join:order', (orderId) => {
