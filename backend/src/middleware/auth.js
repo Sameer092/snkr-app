@@ -1,5 +1,4 @@
-import jwt from 'jsonwebtoken';
-import { config } from '../config/index.js';
+import { tokenService } from '../lib/tokens.js';
 import { User } from '../domains/auth/auth.model.js';
 import { UnauthorizedError, ForbiddenError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -14,7 +13,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, config.jwt.accessSecret);
+    decoded = tokenService.verifyAccessToken(token);
   } catch (err) {
     if (err.name === 'TokenExpiredError') throw new UnauthorizedError('Token expired');
     throw new UnauthorizedError('Invalid token');
@@ -42,7 +41,7 @@ export const optionalAuth = asyncHandler(async (req, _res, next) => {
   if (authHeader?.startsWith('Bearer ')) {
     try {
       const token = authHeader.split(' ')[1];
-      const decoded = jwt.verify(token, config.jwt.accessSecret);
+      const decoded = tokenService.verifyAccessToken(token);
       req.user = await User.findById(decoded.userId).select('-password -refreshTokens');
     } catch {}
   }
