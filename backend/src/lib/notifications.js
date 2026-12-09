@@ -27,39 +27,79 @@ if (hasValidFirebaseConfig) {
   logger.warn('Firebase credentials not configured — push notifications disabled');
 }
 
+const ORDER_STATUS_TITLES = {
+  confirmed: 'Order confirmed',
+  processing: 'Order is being packed',
+  shipped: 'Your order is on the way',
+  out_for_delivery: 'Out for delivery',
+  delivered: 'Order delivered',
+  cancelled: 'Order cancelled',
+  refunded: 'Refund issued',
+};
+
+// The app registers Expo push tokens. Expo's push service forwards them to Apple and Google
+// with the credentials stored in the Expo project, so the server needs no key for them.
+// Any other token is treated as a raw FCM token and goes through Firebase Admin.
+const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+export const isExpoToken = (t) => typeof t === 'string' && /^Expo(nent)?PushToken\[.+\]$/.test(t);
+
+const chunk = (list, size) => {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+};
+
 export const notificationService = {
+  // Replaced in tests so nothing is sent for real.
+  fetch: (...args) => globalThis.fetch(...args),
+
   async sendToDevice(token, payload) {
-    if (!firebaseApp) return;
-    try {
-      await admin.messaging().send({
-        token,
-        notification: { title: payload.title, body: payload.body },
-        data: payload.data || {},
-        android: { priority: 'high', notification: { channelId: 'default', sound: 'default' } },
-        apns: { payload: { aps: { sound: 'default', badge: 1 } } },
-      });
-    } catch (err) {
-      logger.error(`FCM send error: ${err.message}`);
-    }
+    return notificationService.sendToMultiple([token], payload);
   },
 
+  // Returns the tokens the push service says are no longer registered, so callers can drop them.
   async sendToMultiple(tokens, payload) {
-    if (!firebaseApp || !tokens?.length) return;
-    const chunks = [];
-    for (let i = 0; i < tokens.length; i += 500) {
-      chunks.push(tokens.slice(i, i + 500));
-    }
-    for (const chunk of chunks) {
+    if (!tokens?.length) return [];
+    const dead = [];
+
+    const expoTokens = tokens.filter(isExpoToken);
+    for (const group of chunk(expoTokens, 100)) {
       try {
-        await admin.messaging().sendEachForMulticast({
-          tokens: chunk,
-          notification: { title: payload.title, body: payload.body },
-          data: payload.data || {},
+        const res = await notificationService.fetch(EXPO_PUSH_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(
+            group.map((to) => ({ to, title: payload.title, body: payload.body, data: payload.data || {}, sound: 'default' })),
+          ),
+        });
+        const json = await res.json();
+        (json?.data ?? []).forEach((ticket, i) => {
+          if (ticket?.status === 'error' && ticket?.details?.error === 'DeviceNotRegistered') dead.push(group[i]);
         });
       } catch (err) {
-        logger.error('FCM multicast error:', err.message);
+        logger.error(`Expo push send error: ${err.message}`);
       }
     }
+
+    const fcmTokens = tokens.filter((t) => !isExpoToken(t));
+    if (firebaseApp && fcmTokens.length) {
+      for (const group of chunk(fcmTokens, 500)) {
+        try {
+          const res = await admin.messaging().sendEachForMulticast({
+            tokens: group,
+            notification: { title: payload.title, body: payload.body },
+            data: payload.data || {},
+          });
+          res.responses.forEach((r, i) => {
+            if (r.error?.code === 'messaging/registration-token-not-registered') dead.push(group[i]);
+          });
+        } catch (err) {
+          logger.error(`FCM multicast error: ${err.message}`);
+        }
+      }
+    }
+
+    return dead;
   },
 
   async sendToTopic(topic, payload) {
@@ -76,6 +116,11 @@ export const notificationService = {
   },
 
   templates: {
+    orderStatus: (orderNumber, status) => ({
+      title: ORDER_STATUS_TITLES[status] ?? 'Order update',
+      body: `Order #${orderNumber} is now ${String(status).replace(/_/g, ' ')}.`,
+      data: { type: 'order_update', orderNumber, status },
+    }),
     orderConfirmed: (orderNumber) => ({
       title: 'Order Confirmed! 🎉',
       body: `Your order #${orderNumber} has been confirmed and is being processed.`,
@@ -97,4 +142,23 @@ export const notificationService = {
       data: { type: 'new_arrival' },
     }),
   },
+};
+
+// Sends one push to every device of a user, if they have that kind of notification switched on.
+// `kind` is a key of notificationPreferences (orderUpdates, promotions, newArrivals, priceDrops).
+// Never throws: a push problem must not fail the request that caused it.
+export const notifyUser = async (userId, kind, payload) => {
+  try {
+    const { User } = await import('../domains/auth/auth.model.js');
+    const user = await User.findById(userId).select('fcmTokens notificationPreferences');
+    if (!user?.fcmTokens?.length) return { sent: 0 };
+    if (user.notificationPreferences?.[kind] === false) return { sent: 0, skipped: 'preference' };
+
+    const dead = await notificationService.sendToMultiple(user.fcmTokens, payload);
+    if (dead.length) await User.updateOne({ _id: user._id }, { $pull: { fcmTokens: { $in: dead } } });
+    return { sent: user.fcmTokens.length - dead.length };
+  } catch (err) {
+    logger.error(`notifyUser failed: ${err.message}`);
+    return { sent: 0 };
+  }
 };
