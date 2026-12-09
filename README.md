@@ -6,6 +6,31 @@ A sneaker store in two parts: a React Native (Expo) app for customers and shop s
 
 This is a portfolio project. It runs end to end with cash-on-delivery orders. Card payments and email are built on the server side and switch on when their keys are supplied; push notifications switch on with an Expo project id and a real phone; see [Known gaps](#known-gaps) for what is not finished.
 
+## Screens
+
+<p>
+  <img src="docs/screens/welcome.png" alt="Welcome" width="24%" />
+  <img src="docs/screens/home.png" alt="Home" width="24%" />
+  <img src="docs/screens/search.png" alt="Search and filters" width="24%" />
+  <img src="docs/screens/product.png" alt="Product" width="24%" />
+</p>
+<p>
+  <img src="docs/screens/cart.png" alt="Cart" width="24%" />
+  <img src="docs/screens/checkout.png" alt="Checkout review" width="24%" />
+  <img src="docs/screens/order-placed.png" alt="Order placed" width="24%" />
+  <img src="docs/screens/orders.png" alt="My orders" width="24%" />
+</p>
+<p>
+  <img src="docs/screens/tracking.png" alt="Order tracking" width="24%" />
+  <img src="docs/screens/profile.png" alt="Profile" width="24%" />
+  <img src="docs/screens/dashboard.png" alt="Staff dashboard" width="24%" />
+  <img src="docs/screens/staff-orders.png" alt="Staff orders" width="24%" />
+</p>
+
+Top row: welcome, home, search with filters, product. Middle: cart, checkout review, order placed, my orders. Bottom: order tracking, profile, staff dashboard, staff orders.
+
+These are previews drawn from the app's own layout and colours with demo data (invented brands, products and people). They are not captures from a device.
+
 ## What it does
 
 **Customers**
