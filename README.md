@@ -4,7 +4,7 @@
 
 A sneaker store in two parts: a React Native (Expo) app for customers and shop staff, and a Node.js REST API with MongoDB behind it.
 
-This is a portfolio project. It runs end to end with cash-on-delivery orders. Card payments, push notifications and email are built on the server side and switch on when their keys are supplied; see [Known gaps](#known-gaps) for what is not finished.
+This is a portfolio project. It runs end to end with cash-on-delivery orders. Card payments and email are built on the server side and switch on when their keys are supplied; push notifications switch on with an Expo project id and a real phone; see [Known gaps](#known-gaps) for what is not finished.
 
 ## What it does
 
@@ -13,6 +13,8 @@ This is a portfolio project. It runs end to end with cash-on-delivery orders. Ca
 - Product page with image gallery, sizes and sale prices
 - Cart with stock checks, checkout in three steps (address, payment, review)
 - Order history, order tracking timeline, cancel while an order is still early
+- Live order updates: when staff change an order, the app shows it at once
+- Notification settings saved on the account
 - Wishlist
 - Sign up, sign in, password reset by emailed code, delete account
 
@@ -25,9 +27,9 @@ This is a portfolio project. It runs end to end with cash-on-delivery orders. Ca
 
 | | |
 |---|---|
-| **Mobile** | Expo SDK 52, React Native 0.76, TypeScript, React Navigation 6, Redux + redux-thunk + redux-persist, axios, Formik + Yup, expo-secure-store |
+| **Mobile** | Expo SDK 52, React Native 0.76, TypeScript, React Navigation 6, Redux + redux-thunk + redux-persist, axios, Formik + Yup, expo-secure-store, socket.io-client, expo-notifications |
 | **Backend** | Node.js 20 (ES modules), Express 4, MongoDB + Mongoose 8, Redis (response cache, BullMQ workers), zod, JWT, Socket.IO |
-| **Optional services** | Stripe (card payments), Resend (email), Firebase Admin (push), Cloudinary (image upload), Google sign-in |
+| **Optional services** | Stripe (card payments), Resend (email), Expo push service (push), Cloudinary (image upload), Google sign-in |
 | **Tooling** | ESLint, node:test + supertest + mongodb-memory-server, Jest (jest-expo), GitHub Actions |
 
 ## Structure
@@ -53,7 +55,7 @@ mobile/
     routes/               screens: Auth/, Customer/, Admin/
     stacks/               navigation (auth, customer, admin)
     store/                Redux actions, reducers and API calls per feature
-    library/              API client, secure token storage
+    library/              API client, secure token storage, live socket, push registration
     components/           shared UI
     utils/                pricing rules, formatters
     __tests__/            unit tests
@@ -125,7 +127,7 @@ Sign in as `admin@snkr.app` / `Admin1234` for the staff screens, or create an ac
 | `TRUST_PROXY` | no | Number of reverse proxies in front of the API. Set `1` on most hosts so rate limits see the real client IP. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | no | Card payments. Without them card orders return 503. |
 | `RESEND_API_KEY`, `FROM_EMAIL` | no | Welcome, order and password-reset email. Without them no email is sent. |
-| `FIREBASE_PROJECT_ID`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_CLIENT_EMAIL` | no | Push notifications |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_CLIENT_EMAIL` | no | Only for raw FCM tokens. The app registers Expo push tokens, which need no server key. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no | Product image upload |
 | `GOOGLE_CLIENT_ID` | no | Google sign-in. Without it the route returns 503. |
 | `SEED_ADMIN_PASSWORD` | no | Password for the seeded admin user |
@@ -158,6 +160,7 @@ All routes are under `/api`. Everything except product browsing, sign-up, sign-i
 POST   /auth/register | /auth/login | /auth/google | /auth/refresh-token | /auth/logout
 POST   /auth/forgot-password | /auth/reset-password
 GET    /auth/me        PATCH /auth/me        DELETE /auth/me
+PATCH  /auth/me/notification-preferences    POST|DELETE /auth/me/push-token
 
 GET    /products       /products/featured | /trending | /new-arrivals | /search | /:idOrSlug
 POST   /products/:id/reviews
@@ -172,6 +175,16 @@ POST   /orders/webhook                                                          
 
 GET    /wishlist       POST /wishlist/:productId/toggle
 ```
+
+## Live updates and push
+
+- **Live updates** use Socket.IO on the same host as the API. The app connects with the access token after sign-in. Each user receives events for their own orders only; an order's room can be joined by its owner and staff.
+- **Push notifications** go through Expo's push service. To switch them on:
+  1. Run `npx eas init` in `mobile/` (adds `expo.extra.eas.projectId` to `app.json`).
+  2. Build a development or store build with `eas build` and add your Apple / Firebase push credentials when EAS asks.
+  3. Open the app on a real phone and allow notifications. The app registers the phone with the API by itself.
+
+  Without a project id, or on a simulator, the app skips push silently. A push is sent when an order is placed and on every status change, unless the user switched "Order Updates" off in Settings. A device token is removed on sign-out and when the push service reports it dead.
 
 ## How security is enforced
 
@@ -192,11 +205,10 @@ Open items, most important first.
 
 - **The Firebase key that was once committed must be rotated.** It was removed from the tree but is still in git history.
 - **Card payments are not finished.** The server creates Stripe PaymentIntents and handles webhooks, but the app has no payment sheet, so only cash on delivery can be chosen. Apple Pay and Google Pay are not implemented at all. No real Stripe payment or refund has been tested.
-- **Push notifications are server-only.** The app does not register a device token.
-- **Live order updates are server-only.** The API emits socket events; the app does not connect to them and shows changes on refresh.
+- **Push notifications are untested on a real phone.** The code path (register the device, send through Expo, respect the user's switch, drop dead tokens) is covered by tests with the push service stubbed, but no real notification has been delivered. It needs an Expo project id and a device build. Only order updates send pushes; the promotions, new arrivals and price drop switches are saved but nothing sends those yet.
+- **Live updates cover staff status changes.** Payment events from Stripe and a customer's own cancel on another device do not emit an event yet. The staff order list does not update live.
 - **Email is untested against a real provider.** The reset code is 64 characters, meant for copy and paste. A short code with an attempt limit would be friendlier.
 - **Email verification** is not implemented; an address is not confirmed at sign-up.
-- **Notification settings** in the app are switches that are not saved anywhere.
 - **No transactions.** Checkout undoes its own steps when one fails, which works on a standalone MongoDB, but a server crash between two writes can leave stock reserved without an order.
 - **Lists load one page.** Search shows the first 20 products; order lists the first 30–100. The staff dashboard counts revenue from the 100 most recent orders only.
 - **Staff product editing** exists in the API but has no screen in the app. Image upload needs Cloudinary keys and is untested.
