@@ -10,16 +10,17 @@ const CACHE_TTL = 300;
 const buildProductQuery = (query) => {
   const filter = { isActive: true };
 
-  if (query.brand) filter.brand = { $in: query.brand.split(',') };
-  if (query.category) filter.category = { $in: query.category.split(',') };
-  if (query.gender) filter.gender = { $in: query.gender.split(',') };
-  if (query.minPrice || query.maxPrice) {
+  // The validator has already turned comma lists into string arrays and prices into numbers.
+  if (query.brand?.length) filter.brand = { $in: query.brand };
+  if (query.category?.length) filter.category = { $in: query.category };
+  if (query.gender?.length) filter.gender = { $in: query.gender };
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     filter.price = {};
-    if (query.minPrice) filter.price.$gte = Number(query.minPrice);
-    if (query.maxPrice) filter.price.$lte = Number(query.maxPrice);
+    if (query.minPrice !== undefined) filter.price.$gte = query.minPrice;
+    if (query.maxPrice !== undefined) filter.price.$lte = query.maxPrice;
   }
-  if (query.sizes) {
-    filter.availableSizes = { $in: query.sizes.split(',') };
+  if (query.sizes?.length) {
+    filter.availableSizes = { $in: query.sizes };
   }
   if (query.isFeatured === 'true') filter.isFeatured = true;
   if (query.isLimited === 'true') filter.isLimitedEdition = true;
@@ -43,8 +44,8 @@ const buildSortQuery = (sortBy) => {
 };
 
 export const getProducts = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 20, sortBy = 'newest', ...filters } = req.query;
-  const skip = (Number(page) - 1) * Number(limit);
+  const { page, limit, sortBy, ...filters } = req.query;
+  const skip = (page - 1) * limit;
 
   const cacheKey = `products:${JSON.stringify({ page, limit, sortBy, ...filters })}`;
   const cached = await redis.get(cacheKey);
@@ -60,18 +61,18 @@ export const getProducts = asyncHandler(async (req, res) => {
       .select('-reviews -__v')
       .sort(sort)
       .skip(skip)
-      .limit(Number(limit))
+      .limit(limit)
       .lean(),
     Product.countDocuments(filter),
   ]);
 
   const pagination = {
-    page: Number(page),
-    limit: Number(limit),
+    page,
+    limit,
     total,
-    pages: Math.ceil(total / Number(limit)),
+    pages: Math.ceil(total / limit),
     hasNext: skip + products.length < total,
-    hasPrev: Number(page) > 1,
+    hasPrev: page > 1,
   };
 
   await redis.set(cacheKey, { data: products, pagination }, CACHE_TTL);
@@ -92,7 +93,8 @@ export const getProduct = asyncHandler(async (req, res) => {
 
   if (!product) throw new NotFoundError('Product not found');
 
-  Product.findByIdAndUpdate(product._id, { $inc: { viewCount: 1 } }).exec();
+  // Fire and forget, but never let a failed counter update become an unhandled rejection.
+  Product.updateOne({ _id: product._id }, { $inc: { viewCount: 1 } }).catch(() => {});
 
   await redis.set(cacheKey, product, CACHE_TTL);
   ApiResponse.success(res, { product });
@@ -139,27 +141,25 @@ export const getNewArrivals = asyncHandler(async (_req, res) => {
 });
 
 export const searchProducts = asyncHandler(async (req, res) => {
-  const { q, page = 1, limit = 20 } = req.query;
-  if (!q?.trim()) return ApiResponse.success(res, { products: [], total: 0 });
+  const { q, page, limit, sortBy, ...filters } = req.query;
+  if (!q) return ApiResponse.paginated(res, [], { page, limit, total: 0, pages: 0 });
 
-  const skip = (Number(page) - 1) * Number(limit);
+  // Brand, category and the other filters apply to search results too.
+  const filter = buildProductQuery({ ...filters, search: q });
+  const skip = (page - 1) * limit;
+  const sort = sortBy === 'newest' ? { score: { $meta: 'textScore' } } : buildSortQuery(sortBy);
 
   const [products, total] = await Promise.all([
-    Product.find({ $text: { $search: q }, isActive: true }, { score: { $meta: 'textScore' } })
+    Product.find(filter, { score: { $meta: 'textScore' } })
       .select('-reviews -__v')
-      .sort({ score: { $meta: 'textScore' } })
+      .sort(sort)
       .skip(skip)
-      .limit(Number(limit))
+      .limit(limit)
       .lean(),
-    Product.countDocuments({ $text: { $search: q }, isActive: true }),
+    Product.countDocuments(filter),
   ]);
 
-  ApiResponse.paginated(res, products, {
-    page: Number(page),
-    limit: Number(limit),
-    total,
-    pages: Math.ceil(total / Number(limit)),
-  });
+  ApiResponse.paginated(res, products, { page, limit, total, pages: Math.ceil(total / limit) });
 });
 
 export const createProduct = asyncHandler(async (req, res) => {
@@ -177,11 +177,12 @@ export const createProduct = asyncHandler(async (req, res) => {
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findByIdAndUpdate(req.params.id, req.body, {
-    new: true,
-    runValidators: true,
-  });
+  const product = await Product.findById(req.params.id);
   if (!product) throw new NotFoundError('Product not found');
+
+  // save() instead of findByIdAndUpdate so the slug, total stock and size list stay in step.
+  product.set(req.body);
+  await product.save();
 
   await redis.del(`product:${req.params.id}`);
   await redis.flushPattern('products:*');
@@ -201,7 +202,7 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 
 export const addReview = asyncHandler(async (req, res) => {
   const { rating, comment } = req.body;
-  const product = await Product.findById(req.params.id);
+  const product = await Product.findOne({ _id: req.params.id, isActive: true });
   if (!product) throw new NotFoundError('Product not found');
 
   const existingReview = product.reviews.find(

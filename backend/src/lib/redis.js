@@ -34,23 +34,32 @@ class RedisClient {
     }
   }
 
+  // The cache is an optimisation. If Redis is down or not connected, requests still succeed.
   async set(key, value, ttlSeconds) {
-    const opts = ttlSeconds ? { EX: ttlSeconds } : {};
-    return this.client.set(key, JSON.stringify(value), opts);
+    try {
+      const opts = ttlSeconds ? { EX: ttlSeconds } : {};
+      return await this.client.set(key, JSON.stringify(value), opts);
+    } catch {
+      return null;
+    }
   }
 
   async del(key) {
-    return this.client.del(key);
-  }
-
-  async keys(pattern) {
-    return this.client.keys(pattern);
+    try {
+      return await this.client.del(key);
+    } catch {
+      return 0;
+    }
   }
 
   async flushPattern(pattern) {
-    const keys = await this.keys(pattern);
-    if (keys.length > 0) {
-      await this.client.del(keys);
+    try {
+      // SCAN instead of KEYS so a large keyspace does not block Redis.
+      const keys = [];
+      for await (const key of this.client.scanIterator({ MATCH: pattern, COUNT: 100 })) keys.push(key);
+      if (keys.length > 0) await this.client.del(keys);
+    } catch {
+      /* cache entries expire on their own */
     }
   }
 

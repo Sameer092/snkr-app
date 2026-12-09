@@ -1,9 +1,10 @@
 import { ValidationError } from '../utils/ApiError.js';
-import { logger } from '../utils/logger.js';
 
+// Validates body, query and params against a zod schema and replaces them with the parsed
+// result, so controllers only ever see fields the schema allows, already typed.
 export const validate = (schema) => (req, _res, next) => {
   const result = schema.safeParse({
-    body: req.body,
+    body: req.body ?? {},
     query: req.query,
     params: req.params,
   });
@@ -12,14 +13,12 @@ export const validate = (schema) => (req, _res, next) => {
     const errors = result.error.issues.map((issue) => ({
       field: issue.path.slice(1).join('.'),
       message: issue.message,
-      received: issue.received,
     }));
-    logger.warn(`Validation failed on ${req.method} ${req.path}: ${JSON.stringify(errors)}`);
-    throw new ValidationError(errors);
+    return next(new ValidationError(errors));
   }
 
-  req.body = result.data.body || req.body;
-  req.query = result.data.query || req.query;
-  req.params = result.data.params || req.params;
+  if (result.data.body !== undefined) req.body = result.data.body;
+  if (result.data.query !== undefined) req.query = result.data.query;
+  if (result.data.params !== undefined) req.params = result.data.params;
   next();
 };

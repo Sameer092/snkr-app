@@ -11,7 +11,8 @@ export const tokenService = {
   },
 
   generateRefreshToken(userId) {
-    return jwt.sign({ userId }, config.jwt.refreshSecret, {
+    // jti makes two tokens issued in the same second different, so rotation always changes the hash.
+    return jwt.sign({ userId, jti: crypto.randomUUID() }, config.jwt.refreshSecret, {
       algorithm: config.jwt.algorithm,
       expiresIn: config.jwt.refreshExpires,
     });

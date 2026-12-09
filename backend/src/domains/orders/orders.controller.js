@@ -124,23 +124,23 @@ export const createOrder = asyncHandler(async (req, res) => {
 });
 
 export const getMyOrders = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 10 } = req.query;
-  const skip = (Number(page) - 1) * Number(limit);
+  const { page, limit } = req.query;
+  const skip = (page - 1) * limit;
 
   const [orders, total] = await Promise.all([
     Order.find({ user: req.user._id })
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit))
+      .limit(limit)
       .lean(),
     Order.countDocuments({ user: req.user._id }),
   ]);
 
   ApiResponse.paginated(res, orders, {
-    page: Number(page),
-    limit: Number(limit),
+    page,
+    limit,
     total,
-    pages: Math.ceil(total / Number(limit)),
+    pages: Math.ceil(total / limit),
   });
 });
 
@@ -185,19 +185,19 @@ export const cancelOrder = asyncHandler(async (req, res) => {
 });
 
 export const getAllOrders = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 20, status } = req.query;
+  const { page, limit, status } = req.query;
   const filter = status ? { orderStatus: status } : {};
 
   const [orders, total] = await Promise.all([
     Order.find(filter)
       .populate('user', 'name email')
       .sort({ createdAt: -1 })
-      .skip((Number(page) - 1) * Number(limit))
-      .limit(Number(limit)),
+      .skip((page - 1) * limit)
+      .limit(limit),
     Order.countDocuments(filter),
   ]);
 
-  ApiResponse.paginated(res, orders, { page: Number(page), total, pages: Math.ceil(total / Number(limit)) });
+  ApiResponse.paginated(res, orders, { page, limit, total, pages: Math.ceil(total / limit) });
 });
 
 const ALLOWED_TRANSITIONS = {

@@ -13,10 +13,10 @@ router.use(authenticate);
 
 router.get('/', getCart);
 router.post('/add', validate(schemas.addToCart), addToCart);
-router.patch('/items/:itemId', updateCartItem);
-router.delete('/items/:itemId', removeFromCart);
-router.patch('/items/:itemId/save-later', saveForLater);
+router.patch('/items/:itemId', validate(schemas.updateCartItem), updateCartItem);
+router.delete('/items/:itemId', validate(schemas.itemParam), removeFromCart);
+router.patch('/items/:itemId/save-later', validate(schemas.itemParam), saveForLater);
 router.delete('/clear', clearCart);
-router.post('/apply-coupon', applyCoupon);
+router.post('/apply-coupon', validate(schemas.applyCoupon), applyCoupon);
 
 export default router;

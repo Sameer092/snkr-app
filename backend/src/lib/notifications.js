@@ -39,7 +39,7 @@ export const notificationService = {
         apns: { payload: { aps: { sound: 'default', badge: 1 } } },
       });
     } catch (err) {
-      logger.error(`FCM send error for token ${token}:`, err.message);
+      logger.error(`FCM send error: ${err.message}`);
     }
   },
 

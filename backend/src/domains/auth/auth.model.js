@@ -95,6 +95,12 @@ userSchema.methods.toSafeObject = function () {
   delete obj.passwordResetToken;
   delete obj.passwordResetExpires;
   delete obj.emailVerificationToken;
+  delete obj.emailVerificationExpires;
+  delete obj.stripeCustomerId;
+  delete obj.googleId;
+  delete obj.appleId;
+  delete obj.fcmTokens;
+  delete obj.__v;
   return obj;
 };
 
