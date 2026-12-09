@@ -4,15 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import colors from '@colors';
 import { Bold, ExtraBold, Medium } from '@fonts';
 import { wp, currency } from '@utils/utilities';
+import { isOnSale, effectivePrice, discountPercent } from '@utils/pricing';
 
 function ProductCard(props) {
   const { product, onPress, onFavorite, isFavorite, width } = props;
   const image = product.images?.[0]?.url;
-  const onSale = product.salePrice && product.salePrice < product.price;
-  const effectivePrice = onSale ? product.salePrice : product.price;
-  const discount = onSale
-    ? Math.round(((product.price - product.salePrice) / product.price) * 100)
-    : 0;
+  const onSale = isOnSale(product);
+  const discount = discountPercent(product);
 
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.card, width && { width }]}>
@@ -37,7 +35,7 @@ function ProductCard(props) {
         <Text style={styles.brand} numberOfLines={1}>{product.brand}</Text>
         <Text style={styles.title} numberOfLines={2}>{product.title}</Text>
         <View style={styles.priceRow}>
-          <Text style={styles.price}>{currency(effectivePrice)}</Text>
+          <Text style={styles.price}>{currency(effectivePrice(product))}</Text>
           {onSale ? <Text style={styles.priceOld}>{currency(product.price)}</Text> : null}
         </View>
       </View>

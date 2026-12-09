@@ -14,14 +14,12 @@ const MENU = [
   { section: 'Shopping', items: [
     { icon: 'cube-outline', label: 'My Orders', route: 'Orders' },
     { icon: 'heart-outline', label: 'Wishlist', route: 'Wishlist' },
-    { icon: 'location-outline', label: 'Addresses' },
-    { icon: 'card-outline', label: 'Payment Methods' },
   ]},
   { section: 'Account', items: [
     { icon: 'notifications-outline', label: 'Notifications', route: 'Notifications' },
     { icon: 'settings-outline', label: 'Settings', route: 'Settings' },
-    { icon: 'help-circle-outline', label: 'Help & Support' },
-    { icon: 'document-text-outline', label: 'Terms & Privacy' },
+    { icon: 'help-circle-outline', label: 'Help & Support', route: 'Legal', params: { section: 'help' } },
+    { icon: 'document-text-outline', label: 'Terms & Privacy', route: 'Legal', params: { section: 'legal' } },
   ]},
 ];
 
@@ -51,12 +49,12 @@ function Profile({ navigation, user, signOut }) {
               {section.items.map((item) => (
                 <TouchableOpacity
                   key={item.label}
-                  onPress={() => item.route && navigation.navigate(item.route)}
+                  onPress={() => navigation.navigate(item.route, item.params)}
                   style={styles.menuItem}
                   activeOpacity={0.7}
                 >
                   <View style={styles.menuIcon}>
-                    <Ionicons name={item.icon} size={18} color={colors.text} />
+                    <Ionicons name={item.icon as keyof typeof Ionicons.glyphMap} size={18} color={colors.text} />
                   </View>
                   <Text style={styles.menuLabel}>{item.label}</Text>
                   <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />

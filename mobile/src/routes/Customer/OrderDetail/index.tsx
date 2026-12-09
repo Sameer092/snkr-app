@@ -6,7 +6,7 @@ import colors from '@colors';
 import { Black, Bold, ExtraBold, Regular, SemiBold } from '@fonts';
 import { wp, currency, formatDate, capitalize } from '@utils/utilities';
 import { fetchOrder, cancelOrder } from '@store/Orders/actions';
-import { Header, Button, Skeleton } from '@components/common';
+import { Header, Button, Skeleton, EmptyState } from '@components/common';
 import { showToast } from '@store/Common/actions';
 import { errorMessage } from '@library/api';
 
@@ -18,11 +18,17 @@ function OrderDetail({ navigation, route, fetchOrder, cancelOrder, showToast }) 
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
 
+  const [failed, setFailed] = useState(false);
+
   const load = async () => {
+    setLoading(true);
+    setFailed(false);
     try {
       const res = await fetchOrder(orderId);
       setOrder(res?.order || res);
-    } catch (e) {}
+    } catch (e) {
+      setFailed(true);
+    }
     setLoading(false);
   };
 
@@ -48,6 +54,21 @@ function OrderDetail({ navigation, route, fetchOrder, cancelOrder, showToast }) 
       },
     ]);
   };
+
+  if (failed || (!loading && !order)) {
+    return (
+      <View style={styles.container}>
+        <Header title="Order" onBack={() => navigation.goBack()} />
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="Could not load this order"
+          description="Check your connection and try again."
+          actionLabel="Retry"
+          onAction={load}
+        />
+      </View>
+    );
+  }
 
   if (loading || !order) {
     return (
@@ -124,7 +145,7 @@ function OrderDetail({ navigation, route, fetchOrder, cancelOrder, showToast }) 
   );
 }
 
-function Row({ label, value, positive }) {
+function Row({ label, value, positive = false }) {
   return (
     <View style={styles.row}>
       <Text style={styles.rLabel}>{label}</Text>

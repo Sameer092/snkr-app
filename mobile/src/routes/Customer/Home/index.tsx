@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ImageBackground, FlatList } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import { wp } from '@utils/utilities';
 import { CATEGORIES } from '@config/constant';
 import { fetchFeatured, fetchTrending, fetchNewArrivals } from '@store/Products/actions';
 import ProductCard from '@components/ProductCard';
-import { Skeleton } from '@components/common';
+import { Skeleton, EmptyState } from '@components/common';
 
 function Home({ navigation, user, fetchFeatured, fetchTrending, fetchNewArrivals }) {
   const insets = useSafeAreaInsets();
@@ -19,9 +19,11 @@ function Home({ navigation, user, fetchFeatured, fetchTrending, fetchNewArrivals
   const [trending, setTrending] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    (async () => {
+  const load = useCallback(async () => {
+      setLoading(true);
+      setFailed(false);
       try {
         const [t, f, n] = await Promise.all([fetchTrending(), fetchFeatured(), fetchNewArrivals()]);
         const seen = new Set();
@@ -33,10 +35,13 @@ function Home({ navigation, user, fetchFeatured, fetchTrending, fetchNewArrivals
         setTrending(dedupe(t?.data));
         setFeatured(dedupe(f?.data));
         setNewArrivals(dedupe(n?.data));
-      } catch (e) {}
+      } catch (e) {
+        setFailed(true);
+      }
       setLoading(false);
-    })();
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   const goToProduct = (id) => navigation.navigate('ProductDetail', { productId: id });
 
@@ -82,6 +87,16 @@ function Home({ navigation, user, fetchFeatured, fetchTrending, fetchNewArrivals
             </TouchableOpacity>
           ))}
         </ScrollView>
+
+        {failed ? (
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Could not load products"
+            description="Check your connection and try again."
+            actionLabel="Retry"
+            onAction={load}
+          />
+        ) : null}
 
         <ProductRow
           title="Trending Now"

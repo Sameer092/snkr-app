@@ -21,12 +21,14 @@ function Search({ navigation, route, searchHistory, fetchProducts, searchProduct
   const [query, setQuery] = useState('');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState(initialCat);
   const [sort, setSort] = useState('newest');
 
   const load = useCallback(async () => {
     setLoading(true);
+    setFailed(false);
     try {
       const params = {
         sortBy: sort,
@@ -37,7 +39,10 @@ function Search({ navigation, route, searchHistory, fetchProducts, searchProduct
       const action = query ? searchProducts : fetchProducts;
       const res = await action(params);
       setItems(res?.data ?? []);
-    } catch (e) {}
+    } catch (e) {
+      setItems([]);
+      setFailed(true);
+    }
     setLoading(false);
   }, [query, brand, category, sort]);
 
@@ -99,6 +104,8 @@ function Search({ navigation, route, searchHistory, fetchProducts, searchProduct
           columnWrapperStyle={{ gap: wp(3) }}
           renderItem={() => <Skeleton width={wp(44)} height={wp(60)} borderRadius={wp(4)} style={{ marginBottom: wp(3) }} />}
         />
+      ) : failed ? (
+        <EmptyState icon="cloud-offline-outline" title="Search failed" description="Check your connection and try again." actionLabel="Retry" onAction={load} />
       ) : items.length === 0 ? (
         <EmptyState icon="search-outline" title="No results" description="Try a different search or filter." />
       ) : (
@@ -117,7 +124,7 @@ function Search({ navigation, route, searchHistory, fetchProducts, searchProduct
   );
 }
 
-function FilterChip({ label, active, small, onPress }) {
+function FilterChip({ label, active, small = false, onPress }) {
   return (
     <TouchableOpacity
       onPress={onPress}

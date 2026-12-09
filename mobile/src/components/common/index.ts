@@ -7,5 +7,6 @@ import StatusBadge from './StatusBadge';
 import Skeleton from './Skeleton';
 import NameAvatar from './NameAvatar';
 import Toast from './Toast';
+import ErrorBoundary from './ErrorBoundary';
 
-export { Button, TextField, Header, Loader, EmptyState, StatusBadge, Skeleton, NameAvatar, Toast };
+export { Button, TextField, Header, Loader, EmptyState, StatusBadge, Skeleton, NameAvatar, Toast, ErrorBoundary };

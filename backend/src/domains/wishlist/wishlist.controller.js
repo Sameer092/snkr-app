@@ -7,7 +7,7 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 export const getWishlist = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).populate(
     'wishlist',
-    'title images price salePrice brand ratingsAverage totalStock',
+    'title images price salePrice saleEndsAt brand ratingsAverage totalStock',
   );
   ApiResponse.success(res, { wishlist: user.wishlist });
 });

@@ -58,11 +58,14 @@ const ALLOWED_TRANSITIONS = {
   refunded: [],
 };
 
+// Only methods with a working flow end to end are enabled. Card payments need the Stripe
+// payment sheet in the app and Stripe keys on the server; until then they are shown as
+// "coming soon" so nobody places an order that can never be paid.
 const PAYMENT_METHODS = [
-  { id: 'stripe', label: 'Credit / Debit Card', icon: 'card-outline' },
-  { id: 'apple_pay', label: 'Apple Pay', icon: 'logo-apple' },
-  { id: 'google_pay', label: 'Google Pay', icon: 'logo-google' },
-  { id: 'cod', label: 'Cash on Delivery', icon: 'cash-outline' },
+  { id: 'cod', label: 'Cash on Delivery', icon: 'cash-outline', enabled: true },
+  { id: 'stripe', label: 'Credit / Debit Card', icon: 'card-outline', enabled: false },
+  { id: 'apple_pay', label: 'Apple Pay', icon: 'logo-apple', enabled: false },
+  { id: 'google_pay', label: 'Google Pay', icon: 'logo-google', enabled: false },
 ];
 
 export {
