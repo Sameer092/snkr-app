@@ -79,7 +79,7 @@ const options = {
       { name: 'Wishlist', description: 'Wishlist management' },
     ],
   },
-  apis: ['./src/routes/*.js'],
+  apis: ['./src/domains/**/*.routes.js'],
 };
 
 export const swaggerSpec = swaggerJsdoc(options);

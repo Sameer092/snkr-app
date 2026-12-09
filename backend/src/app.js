@@ -31,16 +31,25 @@ const io = new SocketIOServer(httpServer, {
 initOrderSocket(io);
 app.set('io', io);
 
-app.use(helmet({ contentSecurityPolicy: false }));
+// Behind a load balancer the client address is in X-Forwarded-For. Without this the
+// rate limiters would count every user as one IP.
+if (config.trustProxy) app.set('trust proxy', config.trustProxy);
+app.disable('x-powered-by');
+
+const isProduction = config.env === 'production';
+
+// Swagger UI needs inline scripts, so the CSP is relaxed only outside production.
+app.use(helmet({ contentSecurityPolicy: isProduction ? undefined : false }));
 app.use(cors({
-  origin: [config.clientUrl, 'http://localhost:8081', 'exp://'],
+  origin: [config.clientUrl],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 }));
 
-app.use('/api/orders/webhook', express.raw({ type: 'application/json' }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Stripe signs the raw bytes, so this route must not go through the JSON parser.
+app.use('/api/orders/webhook', express.raw({ type: 'application/json', limit: '1mb' }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(cookieParser());
 app.use(compression());
 
@@ -51,10 +60,12 @@ app.use(morgan('combined', {
 
 app.use('/api', globalLimiter);
 
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
-  customCss: '.swagger-ui .topbar { background: #0a0a0a; }',
-  customSiteTitle: 'SNKR API Docs',
-}));
+if (!isProduction) {
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+    customCss: '.swagger-ui .topbar { background: #0a0a0a; }',
+    customSiteTitle: 'SNKR API Docs',
+  }));
+}
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);

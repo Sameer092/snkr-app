@@ -2,9 +2,10 @@ import { ApiError } from '../utils/ApiError.js';
 import { logger } from '../utils/logger.js';
 
 export const errorHandler = (err, req, res, _next) => {
-  logger.error({
+  const expected = err instanceof ApiError && err.statusCode < 500;
+  logger[expected ? 'warn' : 'error']({
     message: err.message,
-    stack: err.stack,
+    stack: expected ? undefined : err.stack,
     path: req.path,
     method: req.method,
     ip: req.ip,
@@ -42,8 +43,21 @@ export const errorHandler = (err, req, res, _next) => {
     return res.status(400).json({ success: false, message: 'Invalid ID format' });
   }
 
-  const statusCode = err.statusCode || 500;
-  const message = process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message;
+  // Upload limits (multer) and malformed or oversized bodies (body-parser) are the caller's mistake.
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ success: false, message: `Upload rejected: ${err.message}` });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, message: 'Request body is too large' });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, message: 'Request body is not valid JSON' });
+  }
+
+  const statusCode = err.statusCode || err.status || 500;
+  // Never send internal error text (stack, driver messages) to clients in production.
+  const message =
+    statusCode >= 500 && process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message;
 
   return res.status(statusCode).json({ success: false, message });
 };

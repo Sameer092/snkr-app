@@ -31,6 +31,7 @@ const envSchema = z
     CLIENT_URL: z.string().default('http://localhost:8081'),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
   })
   .refine((e) => e.JWT_ACCESS_SECRET !== e.JWT_REFRESH_SECRET, {
     message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different',
@@ -103,6 +104,7 @@ export const loadConfig = (source = process.env) => {
     },
 
     clientUrl: env.CLIENT_URL,
+    trustProxy: env.TRUST_PROXY,
 
     rateLimit: {
       windowMs: env.RATE_LIMIT_WINDOW_MS,
