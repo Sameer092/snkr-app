@@ -1,10 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getRefreshToken, setTokens, clearTokens } from '../../library/tokenStorage';
 import * as Api from './api';
 
 const setCredentials = (payload) => async (dispatch) => {
-  if (payload.accessToken) await AsyncStorage.setItem('accessToken', payload.accessToken);
-  if (payload.refreshToken) await AsyncStorage.setItem('refreshToken', payload.refreshToken);
-  dispatch({ type: 'AUTH_SET_CREDENTIALS', payload });
+  await setTokens(payload);
+  // Tokens stay in secure storage only; the persisted Redux state holds just the user.
+  dispatch({ type: 'AUTH_SET_CREDENTIALS', payload: { user: payload.user } });
 };
 
 const signIn = (body) => async (dispatch) => {
@@ -32,11 +32,12 @@ const loadCurrentUser = () => async (dispatch) => {
 };
 
 const signOut = () => async (dispatch) => {
-  const refreshToken = await AsyncStorage.getItem('refreshToken');
+  const refreshToken = await getRefreshToken();
   if (refreshToken) {
-    try { await Api.logoutApi(refreshToken); } catch (e) {}
+    // Signing out must work offline too; the server session then simply expires.
+    try { await Api.logoutApi(refreshToken); } catch (e) { /* ignored on purpose */ }
   }
-  await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
+  await clearTokens();
   dispatch({ type: 'RESET_STATE' });
 };
 
@@ -48,7 +49,7 @@ const updateUser = (body) => async (dispatch) => {
 
 const deleteAccount = (body) => async (dispatch) => {
   await Api.deleteAccount(body);
-  await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
+  await clearTokens();
   dispatch({ type: 'RESET_STATE' });
 };
 
