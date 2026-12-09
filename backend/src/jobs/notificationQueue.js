@@ -1,8 +1,9 @@
 import { Queue, Worker } from 'bullmq';
 import { notificationService } from '../lib/notifications.js';
 import { logger } from '../utils/logger.js';
+import { config } from '../config/index.js';
 
-const connection = { host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379') };
+const connection = { host: config.redis.host, port: config.redis.port, password: config.redis.password };
 
 export const notificationQueue = new Queue('notifications', { connection });
 

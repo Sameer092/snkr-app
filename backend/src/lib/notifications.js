@@ -8,7 +8,6 @@ const hasValidFirebaseConfig =
   config.firebase.projectId &&
   config.firebase.privateKey &&
   config.firebase.clientEmail &&
-  config.firebase.privateKey !== 'your_private_key' &&
   config.firebase.privateKey.includes('BEGIN');
 
 if (hasValidFirebaseConfig) {
