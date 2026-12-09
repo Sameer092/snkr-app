@@ -41,8 +41,9 @@ function ForgotPassword({ navigation, forgotPassword, showHUD, hideHUD, showToas
         <View style={styles.confirm}>
           <Ionicons name="mail" size={wp(20)} color={colors.text} />
           <Text style={styles.confirmTitle}>Check your email</Text>
-          <Text style={styles.confirmText}>If an account exists, we sent password reset instructions.</Text>
-          <Button label="Back to Sign In" onPress={() => navigation.navigate('Login')} size="lg" style={{ marginTop: wp(8) }} />
+          <Text style={styles.confirmText}>If an account exists, we sent a reset code. Copy it from the email and enter it here.</Text>
+          <Button label="Enter Reset Code" onPress={() => navigation.navigate('ResetPassword')} size="lg" style={{ marginTop: wp(8), alignSelf: 'stretch' }} />
+          <Button label="Back to Sign In" variant="ghost" onPress={() => navigation.navigate('Login')} size="lg" style={{ alignSelf: 'stretch' }} />
         </View>
       </View>
     );
@@ -55,7 +56,7 @@ function ForgotPassword({ navigation, forgotPassword, showHUD, hideHUD, showToas
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Reset password.</Text>
-        <Text style={styles.subtitle}>Enter your email and we'll send you a reset link.</Text>
+        <Text style={styles.subtitle}>Enter your email and we'll send you a reset code.</Text>
 
         <Formik initialValues={{ email: '' }} validationSchema={schema} onSubmit={submit}>
           {({ values, errors, touched, handleChange, handleBlur, handleSubmit, isSubmitting }) => (
@@ -69,7 +70,8 @@ function ForgotPassword({ navigation, forgotPassword, showHUD, hideHUD, showToas
                 keyboardType="email-address"
                 error={touched.email && errors.email}
               />
-              <Button label="Send Reset Link" onPress={handleSubmit} loading={isSubmitting} size="lg" />
+              <Button label="Send Reset Code" onPress={handleSubmit} loading={isSubmitting} size="lg" />
+              <Button label="I already have a code" variant="ghost" onPress={() => navigation.navigate('ResetPassword')} size="lg" />
             </View>
           )}
         </Formik>
