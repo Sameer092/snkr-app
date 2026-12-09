@@ -11,10 +11,10 @@
     "docker:prod": "docker-compose up -d",
     "docker:down": "docker-compose down",
     "seed": "node src/scripts/seed.js",
-    "test": "node --test --test-concurrency=1 test/*.test.js"
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "lint": "eslint ."
   },
   "dependencies": {
-    "@google-cloud/firestore": "^7.1.0",
     "bcryptjs": "^2.4.3",
     "bullmq": "^5.1.1",
     "cloudinary": "^2.0.1",
@@ -42,6 +42,9 @@
     "zod": "^3.22.4"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "mongodb-memory-server": "^10.4.3",
     "nodemon": "^3.0.3",
     "supertest": "^7.3.2"
