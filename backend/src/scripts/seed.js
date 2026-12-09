@@ -333,6 +333,12 @@ const coupons = [
 ];
 
 async function seed() {
+  // This script wipes products and coupons. It must never run against a live database.
+  if (config.env === 'production') {
+    logger.error('Refusing to seed: NODE_ENV is production.');
+    process.exit(1);
+  }
+
   try {
     await mongoose.connect(config.mongo.uri);
     logger.info('🌱 Connected to MongoDB for seeding');
@@ -362,15 +368,20 @@ async function seed() {
 
     // Admin user (uses User.create to trigger bcrypt pre-save hook)
     const ADMIN_EMAIL = 'admin@snkr.app';
+    const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'Admin1234';
     await User.deleteOne({ email: ADMIN_EMAIL });
     await User.create({
       name: 'SNKR Admin',
       email: ADMIN_EMAIL,
-      password: 'Admin1234',
+      password: ADMIN_PASSWORD,
       role: 'admin',
       isEmailVerified: true,
     });
-    logger.info(`✅ Created admin user: ${ADMIN_EMAIL} / Admin1234`);
+    logger.info(
+      process.env.SEED_ADMIN_PASSWORD
+        ? `✅ Created admin user: ${ADMIN_EMAIL} (password from SEED_ADMIN_PASSWORD)`
+        : `✅ Created admin user: ${ADMIN_EMAIL} / Admin1234 (development default)`,
+    );
 
     logger.info('🎉 Seeding complete!');
     await mongoose.disconnect();
