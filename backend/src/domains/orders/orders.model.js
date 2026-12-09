@@ -1,8 +1,9 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 
 export const ORDER_STATUSES = [
   'pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery',
-  'delivered', 'cancelled', 'return_requested', 'returned',
+  'delivered', 'cancelled', 'return_requested', 'returned', 'refunded',
 ];
 
 const orderItemSchema = new mongoose.Schema({
@@ -81,12 +82,15 @@ const orderSchema = new mongoose.Schema(
   },
 );
 
-orderSchema.pre('save', async function (next) {
+orderSchema.pre('validate', function (next) {
   if (!this.orderNumber) {
-    const count = await mongoose.model('Order').countDocuments();
-    this.orderNumber = `SNK-${Date.now()}-${String(count + 1).padStart(5, '0')}`;
+    // Counting every order on each save was slow and two orders placed together could collide.
+    this.orderNumber = `SNK-${Date.now()}-${crypto.randomInt(0, 100000).toString().padStart(5, '0')}`;
   }
   next();
 });
+
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ stripePaymentIntentId: 1 }, { sparse: true });
 
 export const Order = mongoose.model('Order', orderSchema);

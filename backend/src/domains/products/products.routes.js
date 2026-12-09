@@ -23,6 +23,7 @@ router.post('/:id/reviews', authenticate, validate(schemas.addReview), addReview
 
 router.post('/', ...admin, uploadLimiter, upload.array('images', 10), validate(schemas.createProduct), createProduct);
 router.put('/:id', ...admin, validate(schemas.updateProduct), updateProduct);
+router.patch('/:id', ...admin, validate(schemas.updateProduct), updateProduct);
 router.delete('/:id', ...admin, validate(schemas.deleteProduct), deleteProduct);
 
 export default router;
