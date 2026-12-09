@@ -1,5 +1,10 @@
 import mongoose from 'mongoose';
 
+export const ORDER_STATUSES = [
+  'pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery',
+  'delivered', 'cancelled', 'return_requested', 'returned',
+];
+
 const orderItemSchema = new mongoose.Schema({
   product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
   title: String,
@@ -54,7 +59,7 @@ const orderSchema = new mongoose.Schema(
     totalAmount: { type: Number, required: true },
     orderStatus: {
       type: String,
-      enum: ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'return_requested', 'returned'],
+      enum: ORDER_STATUSES,
       default: 'pending',
       index: true,
     },

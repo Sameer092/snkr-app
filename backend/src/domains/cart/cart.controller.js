@@ -21,7 +21,7 @@ export const getCart = asyncHandler(async (req, res) => {
 });
 
 export const addToCart = asyncHandler(async (req, res) => {
-  const { productId, size, quantity = 1, colorway } = req.body;
+  const { productId, size, quantity, colorway } = req.body;
 
   const product = await Product.findById(productId);
   if (!product || !product.isActive) throw new NotFoundError('Product not found');
