@@ -43,3 +43,8 @@ export const updateProfile = z.object({
     .strict()
     .refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
 });
+
+// Password is required for accounts that have one; Google-only accounts confirm in the app.
+export const deleteAccount = z.object({
+  body: z.object({ password: z.string().min(1).max(128).optional() }).strict(),
+});

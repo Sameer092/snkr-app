@@ -19,6 +19,7 @@ import OrderDetail from '../../routes/Customer/OrderDetail';
 import Orders from '../../routes/Customer/Orders';
 import Notifications from '../../routes/Customer/Notifications';
 import Settings from '../../routes/Customer/Settings';
+import DeleteAccount from '../../routes/Customer/DeleteAccount';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -96,6 +97,7 @@ function CustomerStack() {
       <Stack.Screen name="Orders" component={Orders} />
       <Stack.Screen name="Notifications" component={Notifications} />
       <Stack.Screen name="Settings" component={Settings} />
+      <Stack.Screen name="DeleteAccount" component={DeleteAccount} />
     </Stack.Navigator>
   );
 }

@@ -4,6 +4,7 @@ import Welcome from '../../routes/Auth/Welcome';
 import Login from '../../routes/Auth/Login';
 import SignUp from '../../routes/Auth/SignUp';
 import ForgotPassword from '../../routes/Auth/ForgotPassword';
+import ResetPassword from '../../routes/Auth/ResetPassword';
 
 const Stack = createNativeStackNavigator();
 
@@ -14,6 +15,7 @@ function AuthStack() {
       <Stack.Screen name="Login" component={Login} />
       <Stack.Screen name="SignUp" component={SignUp} />
       <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+      <Stack.Screen name="ResetPassword" component={ResetPassword} />
     </Stack.Navigator>
   );
 }

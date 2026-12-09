@@ -20,7 +20,7 @@ export const startEmailWorker = () => {
           await emailService.sendOrderConfirmation(to, data.orderNumber, data.items, data.total);
           break;
         case 'password_reset':
-          await emailService.sendPasswordReset(to, data.resetUrl);
+          await emailService.sendPasswordReset(to, data.code);
           break;
         default:
           logger.warn(`Unknown email type: ${type}`);

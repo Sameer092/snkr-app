@@ -41,13 +41,14 @@ export const templates = {
     `,
   }),
 
-  passwordReset: (resetUrl) => ({
+  passwordReset: (code) => ({
     subject: 'Reset Your SNKR Password',
     html: `
       <div style="font-family: 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #0a0a0a; color: #fff; padding: 40px;">
         <h1 style="font-size: 28px; font-weight: 800;">Reset Password</h1>
-        <p style="color: #888;">Click the button below to reset your password. This link expires in 1 hour.</p>
-        <a href="${escapeHtml(resetUrl)}" style="display: inline-block; margin-top: 24px; padding: 14px 32px; background: linear-gradient(135deg, #fff 0%, #e0e0e0 100%); color: #000; font-weight: 700; text-decoration: none; border-radius: 8px;">Reset Password</a>
+        <p style="color: #888;">Open the SNKR app, choose "Forgot password?" then "Enter reset code", and paste this code. It expires in 1 hour.</p>
+        <p style="margin-top: 24px; padding: 16px; background: #161616; border: 1px solid #222; border-radius: 8px; font-family: monospace; font-size: 14px; word-break: break-all;">${escapeHtml(code)}</p>
+        <p style="color: #888;">If you did not ask for this, you can ignore this email.</p>
       </div>
     `,
   }),
@@ -77,7 +78,7 @@ export const emailService = {
   },
 
   sendWelcome: (to, name) => emailService.send(to, 'welcome', [name]),
-  sendPasswordReset: (to, resetUrl) => emailService.send(to, 'passwordReset', [resetUrl]),
+  sendPasswordReset: (to, code) => emailService.send(to, 'passwordReset', [code]),
   sendOrderConfirmation: (to, orderNumber, items, total) =>
     emailService.send(to, 'orderConfirmation', [orderNumber, items, total]),
 };
