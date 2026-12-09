@@ -38,6 +38,7 @@ const fileFormat = winston.format.combine(
 );
 
 export const logger = winston.createLogger({
+  silent: process.env.NODE_ENV === 'test',
   level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
   levels,
   transports: [
