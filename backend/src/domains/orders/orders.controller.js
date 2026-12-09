@@ -7,7 +7,7 @@ import {
 import { Cart } from '../cart/cart.model.js';
 import { Coupon } from '../coupons/coupons.model.js';
 import { stripeService } from '../../lib/stripe.js';
-import { notificationService } from '../../lib/notifications.js';
+import { notificationService, notifyUser } from '../../lib/notifications.js';
 import { emailService } from '../../lib/email.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { NotFoundError, ApiError, ForbiddenError } from '../../utils/ApiError.js';
@@ -118,15 +118,8 @@ export const createOrder = asyncHandler(async (req, res) => {
   await cart.save();
 
   // The order exists now; a failed push or email must not turn the response into an error.
-  try {
-    const tokens = req.user.fcmTokens || [];
-    if (tokens.length) {
-      await notificationService.sendToMultiple(tokens, notificationService.templates.orderConfirmed(order.orderNumber));
-    }
-    await emailService.sendOrderConfirmation(req.user.email, order.orderNumber, order.items, order.totalAmount);
-  } catch (err) {
-    logger.error(`Order ${order.orderNumber} notification failed: ${err.message}`);
-  }
+  await notifyUser(req.user._id, 'orderUpdates', withOrder(notificationService.templates.orderConfirmed(order.orderNumber), order));
+  await emailService.sendOrderConfirmation(req.user.email, order.orderNumber, order.items, order.totalAmount);
 
   ApiResponse.created(res, { order, clientSecret: paymentIntent?.client_secret }, 'Order created successfully');
 });
@@ -199,10 +192,16 @@ const notifyOrder = (req, order) => {
   const userId = order.user?._id ?? order.user;
   if (!io || !userId) return;
   emitOrderUpdate(io, userId.toString(), order._id.toString(), {
+    orderNumber: order.orderNumber,
     orderStatus: order.orderStatus,
     paymentStatus: order.paymentStatus,
   });
+  // Push for when the app is closed. Not awaited: the staff response does not wait for it.
+  notifyUser(userId, 'orderUpdates', withOrder(notificationService.templates.orderStatus(order.orderNumber, order.orderStatus), order));
 };
+
+// The app opens the order when the notification is tapped, so it needs the id.
+const withOrder = (payload, order) => ({ ...payload, data: { ...payload.data, orderId: order._id.toString() } });
 
 const ALLOWED_TRANSITIONS = {
   pending: ['confirmed', 'cancelled'],
@@ -216,7 +215,7 @@ const ALLOWED_TRANSITIONS = {
 
 export const updateOrderStatus = asyncHandler(async (req, res) => {
   const { status, trackingNumber, carrier } = req.body;
-  const order = await Order.findById(req.params.id).populate('user', 'fcmTokens email');
+  const order = await Order.findById(req.params.id).populate('user', 'email');
   if (!order) throw new NotFoundError('Order not found');
 
   const allowed = ALLOWED_TRANSITIONS[order.orderStatus] ?? [];
@@ -248,12 +247,6 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   await order.save();
   if (status === 'refunded') await refundIfPaid(order);
   notifyOrder(req, order);
-
-  const tokens = order.user?.fcmTokens || [];
-  if (tokens.length && status === 'shipped') {
-    const notif = notificationService.templates.orderShipped(order.orderNumber, carrier || 'carrier');
-    await notificationService.sendToMultiple(tokens, notif);
-  }
 
   ApiResponse.success(res, { order }, 'Order status updated');
 });

@@ -160,6 +160,9 @@ export const logout = asyncHandler(async (req, res) => {
     });
     tokenService.clearRefreshTokenCookie(res);
   }
+  if (req.body.pushToken) {
+    await User.updateOne({ _id: req.user._id }, { $pull: { fcmTokens: req.body.pushToken } });
+  }
 
   ApiResponse.success(res, null, 'Logged out successfully');
 });
@@ -233,4 +236,29 @@ export const deleteAccount = asyncHandler(async (req, res) => {
 
   tokenService.clearRefreshTokenCookie(res);
   ApiResponse.success(res, null, 'Account deleted');
+});
+
+export const updateNotificationPreferences = asyncHandler(async (req, res) => {
+  // Only the switches that were sent change; the others keep their value.
+  const $set = Object.fromEntries(
+    Object.entries(req.body).map(([key, value]) => [`notificationPreferences.${key}`, value]),
+  );
+  const user = await User.findByIdAndUpdate(req.user._id, { $set }, { new: true });
+  ApiResponse.success(res, { user: user.toSafeObject() }, 'Preferences saved');
+});
+
+const MAX_DEVICES = 10;
+
+export const addPushToken = asyncHandler(async (req, res) => {
+  const { token } = req.body;
+  // A phone belongs to whoever is signed in on it now: take the token away from any other account.
+  await User.updateMany({ _id: { $ne: req.user._id }, fcmTokens: token }, { $pull: { fcmTokens: token } });
+  await User.updateOne({ _id: req.user._id }, { $pull: { fcmTokens: token } });
+  await User.updateOne({ _id: req.user._id }, { $push: { fcmTokens: { $each: [token], $slice: -MAX_DEVICES } } });
+  ApiResponse.success(res, null, 'Device registered');
+});
+
+export const removePushToken = asyncHandler(async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { $pull: { fcmTokens: req.body.token } });
+  ApiResponse.success(res, null, 'Device removed');
 });

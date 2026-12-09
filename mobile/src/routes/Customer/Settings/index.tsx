@@ -1,15 +1,24 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { connect } from 'react-redux';
 import { View, Text, StyleSheet, ScrollView, Switch } from 'react-native';
 import colors from '@colors';
 import { Bold, Medium } from '@fonts';
 import { wp } from '@utils/utilities';
 import { Header } from '@components/common';
+import { setNotificationPreference } from '@store/Auth/actions';
+import { showToast } from '@store/Common/actions';
+import { errorMessage } from '@library/api';
 
-function Settings({ navigation }) {
-  const [orderUpdates, setOrderUpdates] = useState(true);
-  const [promotions, setPromotions] = useState(true);
-  const [newArrivals, setNewArrivals] = useState(false);
-  const [priceDrops, setPriceDrops] = useState(true);
+function Settings({ navigation, preferences, setNotificationPreference, showToast }) {
+  // The switches show what is saved on the account, and every change is sent to the server.
+  const change = (key) => async (value) => {
+    try {
+      await setNotificationPreference(key, value);
+    } catch (e) {
+      showToast({ message: errorMessage(e), type: 'error' });
+    }
+  };
+  const on = (key) => preferences?.[key] !== false;
 
   return (
     <View style={styles.container}>
@@ -17,10 +26,10 @@ function Settings({ navigation }) {
       <ScrollView contentContainerStyle={{ padding: wp(4) }}>
         <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
         <View style={styles.card}>
-          <SettingRow label="Order Updates" value={orderUpdates} onChange={setOrderUpdates} />
-          <SettingRow label="Promotions & Sales" value={promotions} onChange={setPromotions} />
-          <SettingRow label="New Arrivals" value={newArrivals} onChange={setNewArrivals} />
-          <SettingRow label="Price Drops" value={priceDrops} onChange={setPriceDrops} last />
+          <SettingRow label="Order Updates" value={on('orderUpdates')} onChange={change('orderUpdates')} />
+          <SettingRow label="Promotions & Sales" value={on('promotions')} onChange={change('promotions')} />
+          <SettingRow label="New Arrivals" value={on('newArrivals')} onChange={change('newArrivals')} />
+          <SettingRow label="Price Drops" value={on('priceDrops')} onChange={change('priceDrops')} last />
         </View>
 
         <Text style={[styles.sectionLabel, { marginTop: wp(5) }]}>ABOUT</Text>
@@ -95,4 +104,10 @@ const styles = StyleSheet.create({
   },
 });
 
-export default Settings;
+let connectState = (state) => ({
+  preferences: state.Auth.auth.get('user')?.notificationPreferences,
+});
+
+let enhancer = connect(connectState, { setNotificationPreference, showToast });
+
+export default enhancer(Settings);

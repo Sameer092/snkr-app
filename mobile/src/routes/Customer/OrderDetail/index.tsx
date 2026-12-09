@@ -6,6 +6,7 @@ import colors from '@colors';
 import { Black, Bold, ExtraBold, Regular, SemiBold } from '@fonts';
 import { wp, currency, formatDate, capitalize } from '@utils/utilities';
 import { fetchOrder, cancelOrder } from '@store/Orders/actions';
+import { onOrderUpdate, followOrder } from '@library/socket';
 import { Header, Button, Skeleton, EmptyState } from '@components/common';
 import { showToast } from '@store/Common/actions';
 import { errorMessage } from '@library/api';
@@ -20,6 +21,14 @@ function OrderDetail({ navigation, route, fetchOrder, cancelOrder, showToast }) 
 
   const [failed, setFailed] = useState(false);
 
+  // Same request as load(), without swapping the screen for a skeleton.
+  const refresh = async () => {
+    try {
+      const res = await fetchOrder(orderId);
+      setOrder(res?.order || res);
+    } catch (e) { /* the visible order stays; pull to retry */ }
+  };
+
   const load = async () => {
     setLoading(true);
     setFailed(false);
@@ -33,6 +42,15 @@ function OrderDetail({ navigation, route, fetchOrder, cancelOrder, showToast }) 
   };
 
   useEffect(() => { load(); }, []);
+
+  // Follow this order while the screen is open and refresh it when its status changes.
+  useEffect(() => {
+    const unfollow = followOrder(orderId);
+    const off = onOrderUpdate((event) => {
+      if (event.fromRoom || event.orderId === orderId) refresh();
+    });
+    return () => { unfollow(); off(); };
+  }, [orderId]);
 
   const onCancel = () => {
     Alert.alert('Cancel Order', 'Are you sure?', [
