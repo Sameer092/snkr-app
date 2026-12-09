@@ -17,7 +17,8 @@ export const createOrder = z.object({
           postalCode: z.string().trim().min(3).max(20),
         })
         .strict(),
-      paymentMethod: z.enum(['stripe', 'apple_pay', 'google_pay', 'cod']),
+      // Apple Pay and Google Pay have no server flow yet; accepting them created orders nobody could pay.
+      paymentMethod: z.enum(['stripe', 'cod']),
       couponCode: z.string().trim().min(1).max(40).optional(),
     })
     .strict(),

@@ -9,14 +9,14 @@ for (const k of ['STRIPE_SECRET_KEY', 'RESEND_API_KEY', 'FIREBASE_PRIVATE_KEY', 
 
 import mongoose from 'mongoose';
 import request from 'supertest';
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { MongoMemoryServer } from 'mongodb-memory-server';
 
 let mongo;
 let app;
 
 export const start = async () => {
-  // A one-node replica set, because order creation uses transactions.
-  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  // A standalone server, like the one docker-compose starts for local development.
+  mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri(), { dbName: 'snkr_test' });
   ({ app } = await import('../src/app.js'));
   const { Product } = await import('../src/domains/products/products.model.js');

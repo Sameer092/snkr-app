@@ -4,11 +4,12 @@ import { Coupon } from '../coupons/coupons.model.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { NotFoundError, ApiError } from '../../utils/ApiError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
+import { effectivePrice, round2 } from '../../utils/money.js';
 
 const populateCart = (cart) =>
   cart.populate({
     path: 'items.product',
-    select: 'title images price salePrice variants isActive brand',
+    select: 'title images price salePrice saleEndsAt variants isActive brand',
   });
 
 export const getCart = asyncHandler(async (req, res) => {
@@ -119,20 +120,20 @@ export const applyCoupon = asyncHandler(async (req, res) => {
   const coupon = await Coupon.findOne({ code: couponCode.toUpperCase() });
   if (!coupon) throw new NotFoundError('Invalid coupon code');
 
-  const cart = await Cart.findOne({ user: req.user._id }).populate('items.product', 'price salePrice');
+  const cart = await Cart.findOne({ user: req.user._id }).populate('items.product', 'price salePrice saleEndsAt');
   if (!cart || !cart.items.length) throw new ApiError(400, 'Your cart is empty');
 
   const subtotal = cart.items
     .filter((i) => !i.savedForLater)
     .reduce((acc, item) => {
-      const price = item.product.salePrice || item.product.price;
-      return acc + price * item.quantity;
+      if (!item.product) return acc;
+      return acc + effectivePrice(item.product) * item.quantity;
     }, 0);
 
   const validity = coupon.isValid(subtotal, req.user._id);
   if (!validity.valid) throw new ApiError(400, validity.message);
 
-  const discount = coupon.calculateDiscount(subtotal);
+  const discount = round2(coupon.calculateDiscount(subtotal));
   cart.couponCode = couponCode.toUpperCase();
   cart.couponDiscount = discount;
   await cart.save();
