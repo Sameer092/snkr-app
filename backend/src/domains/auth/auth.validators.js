@@ -24,7 +24,15 @@ export const refreshToken = z.object({
   body: z.object({ refreshToken: z.string().min(1).max(2048).optional() }).strict(),
 });
 
-export const logout = refreshToken;
+// The app also sends its push token so this device stops receiving the account's notifications.
+export const logout = z.object({
+  body: z
+    .object({
+      refreshToken: z.string().min(1).max(2048).optional(),
+      pushToken: z.string().min(10).max(4096).optional(),
+    })
+    .strict(),
+});
 
 export const forgotPassword = z.object({
   body: z.object({ email }).strict(),
@@ -47,4 +55,20 @@ export const updateProfile = z.object({
 // Password is required for accounts that have one; Google-only accounts confirm in the app.
 export const deleteAccount = z.object({
   body: z.object({ password: z.string().min(1).max(128).optional() }).strict(),
+});
+
+export const notificationPreferences = z.object({
+  body: z
+    .object({
+      orderUpdates: z.boolean().optional(),
+      promotions: z.boolean().optional(),
+      newArrivals: z.boolean().optional(),
+      priceDrops: z.boolean().optional(),
+    })
+    .strict()
+    .refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
+});
+
+export const pushToken = z.object({
+  body: z.object({ token: z.string().min(10).max(4096) }).strict(),
 });
