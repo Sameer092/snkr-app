@@ -5,6 +5,7 @@ import colors from '@colors';
 import { Bold, ExtraBold, Regular, SemiBold } from '@fonts';
 import { wp, currency, formatDate } from '@utils/utilities';
 import { fetchMyOrders } from '@store/Orders/actions';
+import { onOrderUpdate } from '@library/socket';
 import { Header, StatusBadge, EmptyState, Skeleton } from '@components/common';
 
 function Orders({ navigation, fetchMyOrders }) {
@@ -26,6 +27,12 @@ function Orders({ navigation, fetchMyOrders }) {
       await load();
       setLoading(false);
     })();
+  }, [load]);
+
+  // Reload when one of the user's orders changes on the server.
+  useEffect(() => {
+    const off = onOrderUpdate(() => { load(); });
+    return () => { off(); };
   }, [load]);
 
   const onRefresh = async () => {

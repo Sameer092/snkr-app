@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { ActivityIndicator, View } from 'react-native';
 import { connect } from 'react-redux';
 import { loadCurrentUser } from '@store/Auth/actions';
@@ -7,6 +7,9 @@ import AuthStack from './AuthStack';
 import CustomerStack from './CustomerStack';
 import AdminStack from './AdminStack';
 import colors from '@colors';
+import Realtime from '@components/Realtime';
+
+const navigationRef = createNavigationContainerRef<any>();
 
 function Main({ user, isAuthenticated, loadCurrentUser }) {
   const [ready, setReady] = React.useState(false);
@@ -38,7 +41,12 @@ function Main({ user, isAuthenticated, loadCurrentUser }) {
   if (!user || !isAuthenticated) stack = <AuthStack />;
   else if (user.role === 'admin' || user.role === 'super_admin') stack = <AdminStack />;
   else stack = <CustomerStack />;
-  return <NavigationContainer theme={theme}>{stack}</NavigationContainer>;
+  return (
+    <NavigationContainer ref={navigationRef} theme={theme}>
+      {stack}
+      <Realtime navigationRef={navigationRef} />
+    </NavigationContainer>
+  );
 }
 
 let connectState = (state) => ({
