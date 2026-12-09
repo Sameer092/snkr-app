@@ -1,12 +1,12 @@
 import { OAuth2Client } from 'google-auth-library';
-import { User } from '../models/User.js';
-import { tokenService } from '../services/tokenService.js';
-import { emailService } from '../services/emailService.js';
-import { stripeService } from '../services/stripeService.js';
-import { ApiResponse } from '../utils/ApiResponse.js';
-import { ApiError, UnauthorizedError, ConflictError, NotFoundError } from '../utils/ApiError.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
-import { config } from '../config/index.js';
+import { User } from './auth.model.js';
+import { tokenService } from '../../lib/tokens.js';
+import { emailService } from '../../lib/email.js';
+import { stripeService } from '../../lib/stripe.js';
+import { ApiResponse } from '../../utils/ApiResponse.js';
+import { ApiError, UnauthorizedError, ConflictError, NotFoundError } from '../../utils/ApiError.js';
+import { asyncHandler } from '../../utils/asyncHandler.js';
+import { config } from '../../config/index.js';
 
 const googleClient = new OAuth2Client(config.google.clientId);
 
@@ -123,7 +123,6 @@ export const refreshToken = asyncHandler(async (req, res) => {
     throw new UnauthorizedError('Refresh token revoked');
   }
 
-  // Rotate refresh token
   user.refreshTokens = user.refreshTokens.filter((t) => t !== token);
   const newRefreshToken = tokenService.generateRefreshToken(user._id);
   user.refreshTokens.push(newRefreshToken);
@@ -152,7 +151,6 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   const user = await User.findOne({ email, authProvider: 'local' });
 
-  // Always return success to prevent user enumeration
   if (user) {
     const token = tokenService.generateRandomToken();
     user.passwordResetToken = tokenService.hashToken(token);

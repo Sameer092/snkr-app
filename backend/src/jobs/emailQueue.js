@@ -1,6 +1,6 @@
 import { Queue, Worker } from 'bullmq';
-import { redis } from '../config/redis.js';
-import { emailService } from '../services/emailService.js';
+import { redis } from '../lib/redis.js';
+import { emailService } from '../lib/email.js';
 import { logger } from '../utils/logger.js';
 
 const connection = { host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379') };

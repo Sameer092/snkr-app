@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { getWishlist, toggleWishlist } from '../controllers/wishlistController.js';
-import { authenticate } from '../middleware/auth.js';
+import { getWishlist, toggleWishlist } from './wishlist.controller.js';
+import { authenticate } from '../../middleware/auth.js';
 
 const router = Router();
 router.use(authenticate);

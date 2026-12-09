@@ -2,9 +2,10 @@ import { Router } from 'express';
 import {
   getCart, addToCart, updateCartItem, removeFromCart,
   saveForLater, clearCart, applyCoupon,
-} from '../controllers/cartController.js';
-import { authenticate } from '../middleware/auth.js';
-import { validate, schemas } from '../middleware/validate.js';
+} from './cart.controller.js';
+import * as schemas from './cart.validators.js';
+import { authenticate } from '../../middleware/auth.js';
+import { validate } from '../../middleware/validate.js';
 
 const router = Router();
 

@@ -1,4 +1,4 @@
-import { cloudinary } from '../config/cloudinary.js';
+import { cloudinary } from './cloudinary.js';
 import { logger } from '../utils/logger.js';
 
 export const imageService = {

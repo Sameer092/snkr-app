@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 import slugify from 'slugify';
 import { config } from '../config/index.js';
-import { Product } from '../models/Product.js';
-import { Coupon } from '../models/Coupon.js';
-import { User } from '../models/User.js';
+import { Product } from '../domains/products/products.model.js';
+import { Coupon } from '../domains/coupons/coupons.model.js';
+import { User } from '../domains/auth/auth.model.js';
 import { logger } from '../utils/logger.js';
 
 const SIZES = ['7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12'];

@@ -2,10 +2,11 @@ import { Router } from 'express';
 import {
   register, login, googleAuth, refreshToken, logout,
   forgotPassword, resetPassword, getMe, updateProfile,
-} from '../controllers/authController.js';
-import { authenticate } from '../middleware/auth.js';
-import { validate, schemas } from '../middleware/validate.js';
-import { authLimiter } from '../middleware/rateLimiter.js';
+} from './auth.controller.js';
+import * as schemas from './auth.validators.js';
+import { authenticate } from '../../middleware/auth.js';
+import { validate } from '../../middleware/validate.js';
+import { authLimiter } from '../../middleware/rateLimiter.js';
 
 const router = Router();
 

@@ -1,9 +1,9 @@
-import { Cart } from '../models/Cart.js';
-import { Product } from '../models/Product.js';
-import { Coupon } from '../models/Coupon.js';
-import { ApiResponse } from '../utils/ApiResponse.js';
-import { NotFoundError, ApiError } from '../utils/ApiError.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
+import { Cart } from './cart.model.js';
+import { Product } from '../products/products.model.js';
+import { Coupon } from '../coupons/coupons.model.js';
+import { ApiResponse } from '../../utils/ApiResponse.js';
+import { NotFoundError, ApiError } from '../../utils/ApiError.js';
+import { asyncHandler } from '../../utils/asyncHandler.js';
 
 const populateCart = (cart) =>
   cart.populate({

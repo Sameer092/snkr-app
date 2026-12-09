@@ -1,15 +1,15 @@
 import { Router } from 'express';
+import express from 'express';
 import {
   createOrder, getMyOrders, getOrder, cancelOrder,
   getAllOrders, updateOrderStatus, stripeWebhook,
-} from '../controllers/orderController.js';
-import { authenticate, authorize } from '../middleware/auth.js';
-import { validate, schemas } from '../middleware/validate.js';
-import express from 'express';
+} from './orders.controller.js';
+import * as schemas from './orders.validators.js';
+import { authenticate, authorize } from '../../middleware/auth.js';
+import { validate } from '../../middleware/validate.js';
 
 const router = Router();
 
-// Stripe webhook needs raw body
 router.post('/webhook', express.raw({ type: 'application/json' }), stripeWebhook);
 
 router.use(authenticate);
@@ -19,7 +19,6 @@ router.get('/my-orders', getMyOrders);
 router.get('/:id', getOrder);
 router.patch('/:id/cancel', cancelOrder);
 
-// Admin
 router.get('/', authorize('admin', 'super_admin'), getAllOrders);
 router.patch('/:id/status', authorize('admin', 'super_admin'), updateOrderStatus);
 

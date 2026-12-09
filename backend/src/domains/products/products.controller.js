@@ -1,9 +1,9 @@
-import { Product } from '../models/Product.js';
-import { redis } from '../config/redis.js';
-import { imageService } from '../services/imageService.js';
-import { ApiResponse } from '../utils/ApiResponse.js';
-import { NotFoundError } from '../utils/ApiError.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
+import { Product } from './products.model.js';
+import { redis } from '../../lib/redis.js';
+import { imageService } from '../../lib/images.js';
+import { ApiResponse } from '../../utils/ApiResponse.js';
+import { NotFoundError } from '../../utils/ApiError.js';
+import { asyncHandler } from '../../utils/asyncHandler.js';
 
 const CACHE_TTL = 300;
 
@@ -92,7 +92,6 @@ export const getProduct = asyncHandler(async (req, res) => {
 
   if (!product) throw new NotFoundError('Product not found');
 
-  // Increment view count without blocking response
   Product.findByIdAndUpdate(product._id, { $inc: { viewCount: 1 } }).exec();
 
   await redis.set(cacheKey, product, CACHE_TTL);
@@ -163,7 +162,6 @@ export const searchProducts = asyncHandler(async (req, res) => {
   });
 });
 
-// Admin controllers
 export const createProduct = asyncHandler(async (req, res) => {
   const productData = req.body;
 

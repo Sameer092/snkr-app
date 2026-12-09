@@ -1,6 +1,6 @@
 import { httpServer } from './src/app.js';
-import { connectDB } from './src/config/database.js';
-import { redis } from './src/config/redis.js';
+import { connectDB } from './src/lib/db.js';
+import { redis } from './src/lib/redis.js';
 import { startEmailWorker } from './src/jobs/emailQueue.js';
 import { startNotificationWorker } from './src/jobs/notificationQueue.js';
 import { logger } from './src/utils/logger.js';
@@ -20,7 +20,6 @@ const start = async () => {
   await connectDB();
   await redis.connect();
 
-  // Start background job workers
   startEmailWorker();
   startNotificationWorker();
 
@@ -29,7 +28,6 @@ const start = async () => {
     logger.info(`📚 API docs: http://localhost:${config.port}/api/docs`);
   });
 
-  // Graceful shutdown
   const shutdown = async (signal) => {
     logger.info(`${signal} received. Graceful shutdown...`);
     httpServer.close(async () => {

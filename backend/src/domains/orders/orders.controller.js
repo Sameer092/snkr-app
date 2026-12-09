@@ -1,13 +1,13 @@
-import { Order } from '../models/Order.js';
-import { Cart } from '../models/Cart.js';
-import { Product } from '../models/Product.js';
-import { Coupon } from '../models/Coupon.js';
-import { stripeService } from '../services/stripeService.js';
-import { notificationService } from '../services/notificationService.js';
-import { emailService } from '../services/emailService.js';
-import { ApiResponse } from '../utils/ApiResponse.js';
-import { NotFoundError, ApiError, ForbiddenError } from '../utils/ApiError.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
+import { Order } from './orders.model.js';
+import { Cart } from '../cart/cart.model.js';
+import { Product } from '../products/products.model.js';
+import { Coupon } from '../coupons/coupons.model.js';
+import { stripeService } from '../../lib/stripe.js';
+import { notificationService } from '../../lib/notifications.js';
+import { emailService } from '../../lib/email.js';
+import { ApiResponse } from '../../utils/ApiResponse.js';
+import { NotFoundError, ApiError, ForbiddenError } from '../../utils/ApiError.js';
+import { asyncHandler } from '../../utils/asyncHandler.js';
 
 const TAX_RATE = 0.08;
 const SHIPPING_THRESHOLD = 100;
@@ -27,7 +27,6 @@ export const createOrder = asyncHandler(async (req, res) => {
 
   const activeItems = cart.items.filter((i) => !i.savedForLater);
 
-  // Validate stock and build order items
   const orderItems = [];
   for (const item of activeItems) {
     if (!item.product.isActive) throw new ApiError(400, `${item.product.title} is no longer available`);
@@ -90,7 +89,6 @@ export const createOrder = asyncHandler(async (req, res) => {
     }],
   });
 
-  // Create Stripe PaymentIntent for card payments
   let clientSecret;
   if (paymentMethod === 'stripe') {
     const paymentIntent = await stripeService.createPaymentIntent(
@@ -104,7 +102,6 @@ export const createOrder = asyncHandler(async (req, res) => {
     await order.save();
   }
 
-  // Reserve stock
   for (const item of activeItems) {
     await Product.updateOne(
       { _id: item.product._id, 'variants.size': item.size },
@@ -112,12 +109,10 @@ export const createOrder = asyncHandler(async (req, res) => {
     );
   }
 
-  // Clear cart
   await Cart.findByIdAndUpdate(cart._id, {
     $set: { items: [], couponCode: null, couponDiscount: 0 },
   });
 
-  // Notify
   const tokens = req.user.fcmTokens || [];
   if (tokens.length) {
     const notif = notificationService.templates.orderConfirmed(order.orderNumber);
@@ -173,7 +168,6 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   order.cancelledAt = new Date();
   order.cancelReason = req.body.reason;
 
-  // Restore stock
   for (const item of order.items) {
     await Product.updateOne(
       { _id: item.product, 'variants.size': item.size },
@@ -181,7 +175,6 @@ export const cancelOrder = asyncHandler(async (req, res) => {
     );
   }
 
-  // Refund if paid
   if (order.stripeChargeId && order.paymentStatus === 'paid') {
     await stripeService.createRefund(order.stripeChargeId);
     order.paymentStatus = 'refunded';
@@ -191,7 +184,6 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   ApiResponse.success(res, { order }, 'Order cancelled');
 });
 
-// Admin controllers
 export const getAllOrders = asyncHandler(async (req, res) => {
   const { page = 1, limit = 20, status } = req.query;
   const filter = status ? { orderStatus: status } : {};
