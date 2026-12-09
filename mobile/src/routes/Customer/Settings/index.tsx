@@ -33,7 +33,7 @@ function Settings({ navigation }) {
   );
 }
 
-function SettingRow({ label, value, onChange, last }) {
+function SettingRow({ label, value, onChange, last = false }) {
   return (
     <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
       <Text style={styles.label}>{label}</Text>
@@ -47,7 +47,7 @@ function SettingRow({ label, value, onChange, last }) {
   );
 }
 
-function InfoRow({ label, value, last }) {
+function InfoRow({ label, value, last = false }) {
   return (
     <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
       <Text style={styles.label}>{label}</Text>

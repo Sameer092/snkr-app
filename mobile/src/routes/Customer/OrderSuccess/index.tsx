@@ -47,7 +47,7 @@ function OrderSuccess({ navigation, route }) {
   );
 }
 
-function Row({ label, value, highlight }) {
+function Row({ label, value, highlight = false }) {
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>

@@ -9,7 +9,7 @@ import { wp } from '@utils/utilities';
 import { signOut } from '@store/Auth/actions';
 import { NameAvatar } from '@components/common';
 
-function MenuItem({ icon, label, onPress, isDestructive, last }) {
+function MenuItem({ icon, label, onPress, isDestructive = false, last = false }) {
   return (
     <TouchableOpacity onPress={onPress} style={[styles.item, last && { borderBottomWidth: 0 }]} activeOpacity={0.7}>
       <View style={styles.iconBox}>
