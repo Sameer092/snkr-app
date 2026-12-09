@@ -4,18 +4,22 @@ import { tokenService } from '../../lib/tokens.js';
 import { emailService } from '../../lib/email.js';
 import { stripeService } from '../../lib/stripe.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
-import { ApiError, UnauthorizedError, ConflictError, NotFoundError } from '../../utils/ApiError.js';
+import { ApiError, UnauthorizedError, ConflictError } from '../../utils/ApiError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { config } from '../../config/index.js';
 
 const googleClient = new OAuth2Client(config.google.clientId);
 
+// One entry per signed-in device. Older sessions fall off the end.
+const MAX_SESSIONS = 5;
+
 const issueTokens = async (res, user) => {
   const accessToken = tokenService.generateAccessToken(user._id, user.role);
   const refreshToken = tokenService.generateRefreshToken(user._id);
 
+  // Only a hash is stored, so a database leak does not hand out working sessions.
   await User.findByIdAndUpdate(user._id, {
-    $push: { refreshTokens: refreshToken },
+    $push: { refreshTokens: { $each: [tokenService.hashToken(refreshToken)], $slice: -MAX_SESSIONS } },
     lastLoginAt: new Date(),
   });
 
@@ -70,12 +74,19 @@ export const login = asyncHandler(async (req, res) => {
 
 export const googleAuth = asyncHandler(async (req, res) => {
   const { idToken } = req.body;
+  if (!config.google.clientId) throw new ApiError(503, 'Google sign-in is not configured');
 
-  const ticket = await googleClient.verifyIdToken({
-    idToken,
-    audience: config.google.clientId,
-  });
-  const { email, name, picture, sub: googleId } = ticket.getPayload();
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken, audience: config.google.clientId });
+    payload = ticket.getPayload();
+  } catch {
+    throw new UnauthorizedError('Invalid Google token');
+  }
+  const { email, name, picture, sub: googleId, email_verified: emailVerified } = payload;
+
+  // Linking by email is only safe when Google has confirmed the address belongs to this person.
+  if (!email || !emailVerified) throw new UnauthorizedError('Google account email is not verified');
 
   let user = await User.findOne({ $or: [{ googleId }, { email }] });
 
@@ -118,14 +129,18 @@ export const refreshToken = asyncHandler(async (req, res) => {
     throw new UnauthorizedError('Invalid or expired refresh token');
   }
 
+  const hashed = tokenService.hashToken(token);
   const user = await User.findById(decoded.userId).select('+refreshTokens');
-  if (!user || !user.refreshTokens.includes(token)) {
+  if (!user || !user.isActive || !user.refreshTokens.includes(hashed)) {
     throw new UnauthorizedError('Refresh token revoked');
   }
 
-  user.refreshTokens = user.refreshTokens.filter((t) => t !== token);
+  // Rotate: the old token stops working as soon as the new one is issued.
   const newRefreshToken = tokenService.generateRefreshToken(user._id);
-  user.refreshTokens.push(newRefreshToken);
+  user.refreshTokens = [
+    ...user.refreshTokens.filter((t) => t !== hashed),
+    tokenService.hashToken(newRefreshToken),
+  ].slice(-MAX_SESSIONS);
   await user.save();
 
   const accessToken = tokenService.generateAccessToken(user._id, user.role);
@@ -139,7 +154,7 @@ export const logout = asyncHandler(async (req, res) => {
 
   if (token) {
     await User.findByIdAndUpdate(req.user._id, {
-      $pull: { refreshTokens: token },
+      $pull: { refreshTokens: tokenService.hashToken(token) },
     });
     tokenService.clearRefreshTokenCookie(res);
   }
@@ -191,10 +206,10 @@ export const getMe = asyncHandler(async (req, res) => {
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  const { name, phone } = req.body;
+  // req.body holds only the fields the validator allows (name, phone).
   const user = await User.findByIdAndUpdate(
     req.user._id,
-    { $set: { name, phone } },
+    { $set: req.body },
     { new: true, runValidators: true },
   );
   ApiResponse.success(res, { user: user.toSafeObject() }, 'Profile updated');

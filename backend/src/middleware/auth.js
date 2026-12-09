@@ -35,15 +35,3 @@ export const authorize = (...roles) =>
     }
     next();
   });
-
-export const optionalAuth = asyncHandler(async (req, _res, next) => {
-  const authHeader = req.headers.authorization;
-  if (authHeader?.startsWith('Bearer ')) {
-    try {
-      const token = authHeader.split(' ')[1];
-      const decoded = tokenService.verifyAccessToken(token);
-      req.user = await User.findById(decoded.userId).select('-password -refreshTokens');
-    } catch {}
-  }
-  next();
-});
