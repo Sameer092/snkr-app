@@ -8,28 +8,33 @@ import { connect } from 'react-redux';
 import colors from '@colors';
 import { Black, Bold, ExtraBold, Regular, SemiBold } from '@fonts';
 import { wp, currency } from '@utils/utilities';
-import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING, TAX_RATE } from '@config/constant';
 import { loadCart, updateCartItem, removeCartItem } from '@store/Cart/actions';
 import { showHUD, hideHUD } from '@store/Loader/actions';
+import { showToast } from '@store/Common/actions';
+import { errorMessage } from '@library/api';
+import { effectivePrice, cartSubtotal, computeTotals } from '@utils/pricing';
 import { Button, EmptyState, Header } from '@components/common';
 
-function Cart({ navigation, items, loadCart, updateCartItem, removeCartItem, showHUD, hideHUD }) {
+function Cart({ navigation, items, loadCart, updateCartItem, removeCartItem, showHUD, hideHUD, showToast }) {
   const insets = useSafeAreaInsets();
 
-  useFocusEffect(useCallback(() => { loadCart().catch(() => {}); }, []));
+  const fail = (e) => showToast({ message: errorMessage(e), type: 'error' });
 
-  const subtotal = items.reduce((acc, it) => {
-    const price = it.product?.salePrice ?? it.product?.price ?? 0;
-    return acc + price * it.quantity;
-  }, 0);
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING;
-  const tax = subtotal * TAX_RATE;
-  const total = subtotal + shipping + tax;
+  useFocusEffect(useCallback(() => { loadCart().catch(fail); }, []));
+
+  const { subtotal, shipping, tax, total } = computeTotals(cartSubtotal(items));
+
+  const remove = async (itemId) => {
+    showHUD();
+    try { await removeCartItem(itemId); } catch (e) { fail(e); }
+    hideHUD();
+  };
 
   const changeQty = async (itemId, qty) => {
-    if (qty < 1) return removeCartItem(itemId);
+    if (qty < 1) return remove(itemId);
     showHUD();
-    try { await updateCartItem(itemId, { quantity: qty }); } catch (e) {}
+    // Without the message a refused change (for example not enough stock) looked like a dead button.
+    try { await updateCartItem(itemId, { quantity: qty }); } catch (e) { fail(e); }
     hideHUD();
   };
 
@@ -59,7 +64,7 @@ function Cart({ navigation, items, loadCart, updateCartItem, removeCartItem, sho
         keyExtractor={(it) => it._id}
         contentContainerStyle={{ padding: wp(4), paddingBottom: wp(40) }}
         renderItem={({ item }) => {
-          const price = item.product?.salePrice ?? item.product?.price ?? 0;
+          const price = effectivePrice(item.product);
           const img = item.product?.images?.[0]?.url;
           return (
             <View style={styles.row}>
@@ -71,7 +76,7 @@ function Cart({ navigation, items, loadCart, updateCartItem, removeCartItem, sho
                 <Text style={styles.price}>{currency(price * item.quantity)}</Text>
               </View>
               <View style={styles.qtyCol}>
-                <TouchableOpacity onPress={() => removeCartItem(item._id)} hitSlop={8}>
+                <TouchableOpacity onPress={() => remove(item._id)} hitSlop={8}>
                   <Ionicons name="close" size={18} color={colors.error} />
                 </TouchableOpacity>
                 <View style={styles.qtyBox}>
@@ -234,6 +239,7 @@ let enhancer = connect(connectState, {
   removeCartItem,
   showHUD,
   hideHUD,
+  showToast,
 });
 
 export default enhancer(Cart);

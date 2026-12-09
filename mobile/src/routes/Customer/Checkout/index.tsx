@@ -8,10 +8,11 @@ import { connect } from 'react-redux';
 import colors from '@colors';
 import { Black, Bold, ExtraBold, SemiBold, Regular } from '@fonts';
 import { wp, currency } from '@utils/utilities';
-import { TAX_RATE, FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING, PAYMENT_METHODS } from '@config/constant';
+import { PAYMENT_METHODS } from '@config/constant';
+import { effectivePrice, cartSubtotal, computeTotals } from '@utils/pricing';
 import { Button, TextField, Header } from '@components/common';
 import { createOrder } from '@store/Orders/actions';
-import { clearCart } from '@store/Cart/actions';
+import { loadCart } from '@store/Cart/actions';
 import { showToast } from '@store/Common/actions';
 import { showHUD, hideHUD } from '@store/Loader/actions';
 import { errorMessage } from '@library/api';
@@ -29,23 +30,18 @@ const schema = Yup.object({
 
 const STEPS = ['Shipping', 'Payment', 'Review'];
 
-function Checkout({ navigation, items, couponCode, couponDiscount, user, createOrder, clearCart, showToast, showHUD, hideHUD }) {
+function Checkout({ navigation, items, couponCode, couponDiscount, user, createOrder, loadCart, showToast, showHUD, hideHUD }) {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
-  const [payment, setPayment] = useState('stripe');
+  const [payment, setPayment] = useState(PAYMENT_METHODS.find((m) => m.enabled)?.id ?? 'cod');
+  const [placing, setPlacing] = useState(false);
   const [address, setAddress] = useState(null);
 
-  const subtotal = (items || []).reduce((acc, it) => {
-    const p = it.product?.salePrice ?? it.product?.price ?? 0;
-    return acc + p * it.quantity;
-  }, 0);
-  const discount = couponDiscount || 0;
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING;
-  const tax = Math.max(0, (subtotal - discount)) * TAX_RATE;
-  const total = subtotal - discount + shipping + tax;
+  const { subtotal, discount, shipping, tax, total } = computeTotals(cartSubtotal(items || []), couponDiscount || 0);
 
   const placeOrder = async () => {
-    if (!address) return;
+    // A second tap while the first request is running would place two orders.
+    if (!address || placing) return;
     const shippingAddress = {
       fullName: address.fullName,
       line1: address.line1,
@@ -63,18 +59,22 @@ function Checkout({ navigation, items, couponCode, couponDiscount, user, createO
       ...(couponCode && { couponCode }),
     };
 
+    setPlacing(true);
     showHUD();
     try {
       const result = await createOrder(payload);
-      await clearCart().catch(() => {});
+      const order = result?.order ?? result;
+      // The server emptied the cart; reload it so the badge and cart screen agree.
+      await loadCart().catch(() => {});
       navigation.replace('OrderSuccess', {
-        orderNumber: result?.order?.orderNumber,
-        total: result?.order?.totalAmount,
+        orderNumber: order?.orderNumber,
+        total: order?.totalAmount,
       });
     } catch (e) {
       showToast({ message: errorMessage(e), type: 'error' });
     } finally {
       hideHUD();
+      setPlacing(false);
     }
   };
 
@@ -151,19 +151,23 @@ function Checkout({ navigation, items, couponCode, couponDiscount, user, createO
         {step === 1 ? (
           <View>
             <Text style={styles.sectionLabel}>PAYMENT METHOD</Text>
-            {PAYMENT_METHODS.map((m) => (
+            {PAYMENT_METHODS.map((m) => {
+              const enabled = m.enabled;
+              return (
               <TouchableOpacity
                 key={m.id}
+                disabled={!enabled}
                 onPress={() => setPayment(m.id)}
-                style={[styles.payOption, payment === m.id && { borderColor: colors.text, backgroundColor: colors.surface }]}
+                style={[styles.payOption, payment === m.id && { borderColor: colors.text, backgroundColor: colors.surface }, !enabled && { opacity: 0.45 }]}
               >
-                <Ionicons name={m.icon} size={22} color={colors.text} />
-                <Text style={styles.payLabel}>{m.label}</Text>
+                <Ionicons name={m.icon as keyof typeof Ionicons.glyphMap} size={22} color={enabled ? colors.text : colors.textTertiary} />
+                <Text style={styles.payLabel}>{m.label}{enabled ? '' : ' · coming soon'}</Text>
                 <View style={[styles.radio, payment === m.id && { borderColor: colors.text }]}>
                   {payment === m.id ? <View style={styles.radioInner} /> : null}
                 </View>
               </TouchableOpacity>
-            ))}
+              );
+            })}
             <Button label="Continue" onPress={() => setStep(2)} size="lg" style={{ marginTop: wp(4) }} />
           </View>
         ) : null}
@@ -175,7 +179,7 @@ function Checkout({ navigation, items, couponCode, couponDiscount, user, createO
               <View key={it._id} style={styles.reviewItem}>
                 <Text style={{ color: colors.text, flex: 1 }} numberOfLines={1}>{it.product?.title}</Text>
                 <Text style={{ color: colors.textSecondary }}>x{it.quantity}</Text>
-                <Text style={styles.reviewItemPrice}>{currency((it.product?.salePrice ?? it.product?.price ?? 0) * it.quantity)}</Text>
+                <Text style={styles.reviewItemPrice}>{currency(effectivePrice(it.product) * it.quantity)}</Text>
               </View>
             ))}
             {items?.length > 4 ? <Text style={styles.more}>+{items.length - 4} more items</Text> : null}
@@ -189,7 +193,7 @@ function Checkout({ navigation, items, couponCode, couponDiscount, user, createO
                 <Text style={styles.grandVal}>{currency(total)}</Text>
               </View>
             </View>
-            <Button label={`Place Order · ${currency(total)}`} onPress={placeOrder} size="lg" style={{ marginTop: wp(4) }} />
+            <Button label={`Place Order · ${currency(total)}`} onPress={placeOrder} loading={placing} disabled={placing} size="lg" style={{ marginTop: wp(4) }} />
           </View>
         ) : null}
       </ScrollView>
@@ -197,7 +201,7 @@ function Checkout({ navigation, items, couponCode, couponDiscount, user, createO
   );
 }
 
-function SummaryRow({ label, value, positive }) {
+function SummaryRow({ label, value, positive = false }) {
   return (
     <View style={styles.sRow}>
       <Text style={styles.sLabel}>{label}</Text>
@@ -346,7 +350,7 @@ let connectState = (state) => ({
 
 let enhancer = connect(connectState, {
   createOrder,
-  clearCart,
+  loadCart,
   showToast,
   showHUD,
   hideHUD,
