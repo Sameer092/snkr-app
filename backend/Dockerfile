@@ -21,5 +21,5 @@ COPY --from=build /app/package.json ./package.json
 RUN mkdir -p src/logs && chown -R node:node /app
 USER node
 
-EXPOSE 5000
+EXPOSE 5001
 CMD ["dumb-init", "node", "server.js"]

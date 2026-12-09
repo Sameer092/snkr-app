@@ -10,7 +10,7 @@ const options = {
       contact: { name: 'SNKR Team', email: 'api@sneakers.app' },
     },
     servers: [
-      { url: 'http://localhost:5000/api', description: 'Development' },
+      { url: 'http://localhost:5001/api', description: 'Development' },
       { url: 'https://api.sneakers.app/api', description: 'Production' },
     ],
     components: {
