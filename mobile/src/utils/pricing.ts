@@ -22,7 +22,7 @@ const effectivePrice = (product: Priced | null | undefined, now: Date = new Date
 const discountPercent = (product: Priced | null | undefined, now: Date = new Date()) =>
   isOnSale(product, now) ? Math.round(((product!.price! - product!.salePrice!) / product!.price!) * 100) : 0;
 
-const cartSubtotal = (items: Array<{ product?: Priced; quantity: number; savedForLater?: boolean }> = []) =>
+const cartSubtotal = (items: { product?: Priced; quantity: number; savedForLater?: boolean }[] = []) =>
   round2(
     items
       .filter((it) => !it.savedForLater)

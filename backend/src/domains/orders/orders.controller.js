@@ -13,6 +13,7 @@ import { ApiResponse } from '../../utils/ApiResponse.js';
 import { NotFoundError, ApiError, ForbiddenError } from '../../utils/ApiError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { logger } from '../../utils/logger.js';
+import { emitOrderUpdate } from '../../sockets/orderSocket.js';
 import { effectivePrice, round2, computeTotals } from '../../utils/money.js';
 
 export const createOrder = asyncHandler(async (req, res) => {
@@ -192,6 +193,17 @@ export const getAllOrders = asyncHandler(async (req, res) => {
   ApiResponse.paginated(res, orders, { page, limit, total, pages: Math.ceil(total / limit) });
 });
 
+// Live update for anyone following the order. Sockets are optional, so this never throws.
+const notifyOrder = (req, order) => {
+  const io = req.app.get('io');
+  const userId = order.user?._id ?? order.user;
+  if (!io || !userId) return;
+  emitOrderUpdate(io, userId.toString(), order._id.toString(), {
+    orderStatus: order.orderStatus,
+    paymentStatus: order.paymentStatus,
+  });
+};
+
 const ALLOWED_TRANSITIONS = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['processing', 'cancelled'],
@@ -219,6 +231,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
       { by: 'staff', reason: req.body.description || 'Cancelled by staff' },
     );
     if (!cancelled) throw new ApiError(409, 'Order status changed, please reload');
+    notifyOrder(req, cancelled);
     return ApiResponse.success(res, { order: cancelled }, 'Order status updated');
   }
 
@@ -234,6 +247,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   order.trackingEvents.push({ status, description: req.body.description || status, timestamp: new Date() });
   await order.save();
   if (status === 'refunded') await refundIfPaid(order);
+  notifyOrder(req, order);
 
   const tokens = order.user?.fcmTokens || [];
   if (tokens.length && status === 'shipped') {
