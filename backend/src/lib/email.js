@@ -2,7 +2,9 @@ import { Resend } from 'resend';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
 
-const resend = new Resend(config.resend.apiKey);
+const resend = config.resend.apiKey ? new Resend(config.resend.apiKey) : null;
+
+if (!resend) logger.warn('Resend is not configured — emails disabled');
 
 const templates = {
   welcome: (name) => ({
@@ -54,6 +56,8 @@ export const emailService = {
       logger.warn(`Email template "${templateKey}" not found`);
       return;
     }
+
+    if (!resend) return;
 
     try {
       await resend.emails.send({
